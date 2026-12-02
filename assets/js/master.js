@@ -1,6 +1,5 @@
 import {
-  auth, googleProvider, signInWithPopup, signOut, onAuthStateChanged,
-  db, collection, doc, setDoc // Importações que faltavam
+  auth, googleProvider, signInWithPopup, signOut, onAuthStateChanged
 } from "./firebase-config.js";
 
 import {
@@ -72,9 +71,6 @@ const couponMaxUsesGroup = document.getElementById("couponMaxUsesGroup");
 const couponMaxUsesInput = document.getElementById("couponMaxUsesInput");
 const couponCurrentUsesGroup = document.getElementById("couponCurrentUsesGroup");
 const couponCurrentUsesDisplay = document.getElementById("couponCurrentUsesDisplay");
-
-const importEventIdInput = document.getElementById("importEventIdInput");
-const importV1Button = document.getElementById("importV1Button");
 
 let currentMasterUser = null;
 let lastReleasedRecord = null;
@@ -194,99 +190,6 @@ async function handleGoogleSignIn() {
 }
 
 async function handleLogout() { try { await signOut(auth); } catch (e) { alert("Erro ao sair."); } }
-
-// =========================================================
-// FUNÇÃO MÁGICA: IMPORTAR E CLONAR DO V1
-// =========================================================
-async function handleImportV1() {
-  const eventId = importEventIdInput.value.trim();
-  if (!eventId) return alert("Digite o ID do evento antigo.");
-
-  importV1Button.disabled = true; importV1Button.textContent = "Importando...";
-
-  const configV1 = {
-    apiKey: "AIzaSyAd_csKRHD2dEzyszjzCC3bTJvpHH_YUf8",
-    authDomain: "confirmae-e629a.firebaseapp.com",
-    projectId: "confirmae-e629a",
-    storageBucket: "confirmae-e629a.firebasestorage.app",
-    messagingSenderId: "372030861002",
-    appId: "1:372030861002:web:d688248aef7a5297b8ce33"
-  };
-
-  try {
-    // 1. Puxa Dados Base do Evento V1
-    const resEvent = await fetch(`https://firestore.googleapis.com/v1/projects/${configV1.projectId}/databases/(default)/documents/events/${eventId}`);
-    if (resEvent.status === 403) throw new Error("O Google bloqueou a leitura direta. Use o script anterior do console para migrar este evento (o banco V1 tem regras de bloqueio).");
-    
-    const dataEvent = await resEvent.json();
-    if (!dataEvent.fields) throw new Error("Evento não encontrado no banco antigo.");
-
-    // 2. Puxa Dados de Acesso V1
-    const resAccess = await fetch(`https://firestore.googleapis.com/v1/projects/${configV1.projectId}/databases/(default)/documents/eventAccess/${eventId}`);
-    const dataAccess = await resAccess.json();
-
-    // 3. Prepara payload do V2
-    const importData = {
-      eventId: eventId,
-      customerName: dataAccess.fields?.customerName?.stringValue || "Cliente Migrado",
-      customerWhatsapp: dataAccess.fields?.customerWhatsapp?.stringValue || "",
-      customerEmail: dataAccess.fields?.customerEmail?.stringValue || "",
-      planId: dataAccess.fields?.planId?.stringValue || "max",
-      statusCommercial: "paid",
-      operationalStatus: "active",
-      eventDateIso: dataEvent.fields?.eventDateIso?.stringValue || "",
-      panelPin: dataEvent.fields?.panelPin?.stringValue || generateAccessPin(),
-      gatePin: dataEvent.fields?.gatePin?.stringValue || generateAccessPin(),
-      eventName: dataEvent.fields?.name?.stringValue || "Evento Importado",
-      eventType: dataEvent.fields?.type?.stringValue || "",
-      notes: "Importado do sistema V1 via Master."
-    };
-
-    // 4. Salva Evento e Acesso no V2
-    await releaseEvent(eventId, importData);
-
-    // 5. Puxa e Salva Convidados
-    const resGuests = await fetch(`https://firestore.googleapis.com/v1/projects/${configV1.projectId}/databases/(default)/documents/events/${eventId}/guests`);
-    const dataGuests = await resGuests.json();
-    
-    let countGuests = 0;
-    if (dataGuests.documents) {
-      const guestsColl = collection(db, "events", eventId, "guests");
-      for (const docData of dataGuests.documents) {
-        const guestId = docData.name.split('/').pop();
-        const fields = docData.fields || {};
-        
-        let comps = [];
-        if (fields.companions?.integerValue) {
-          const num = parseInt(fields.companions.integerValue);
-          comps = Array.from({ length: num }).map((_, i) => ({ id: `comp-${i}`, name: `Acompanhante ${i+1}`, type: "adult", status: "waiting" }));
-        } else if (fields.companions?.arrayValue?.values) {
-          comps = fields.companions.arrayValue.values.map(v => {
-             const f = v.mapValue.fields;
-             return { id: f.id.stringValue, name: f.name.stringValue, type: f.type.stringValue, status: f.status.stringValue };
-          });
-        }
-
-        await setDoc(doc(guestsColl, guestId), {
-          name: fields.name?.stringValue || "Convidado", phone: fields.phone?.stringValue || "",
-          email: fields.email?.stringValue || "", status: fields.status?.stringValue || "waiting",
-          companions: comps, eventId: eventId
-        });
-        countGuests++;
-      }
-    }
-
-    alert(`🎉 SUCESSO!\n\nO evento "${importData.eventName}" foi importado.\n${countGuests} convidados clonados.\n\nA lista será atualizada na tela.`);
-    importEventIdInput.value = "";
-    await renderMasterList();
-
-  } catch (error) {
-    console.error(error);
-    alert("Erro na importação: " + error.message);
-  } finally {
-    importV1Button.disabled = false; importV1Button.textContent = "Importar e Clonar";
-  }
-}
 
 async function renderCoupons() {
   if (!currentMasterUser || !isAuthorizedMaster(currentMasterUser)) return;
@@ -433,8 +336,8 @@ async function handleCouponTableClick(event) {
 googleSignInButton.addEventListener("click", handleGoogleSignIn);
 masterLogoutButton.addEventListener("click", handleLogout);
 deniedLogoutButton.addEventListener("click", handleLogout);
-importV1Button.addEventListener("click", handleImportV1);
 masterEventForm.addEventListener("submit", handleMasterEventSubmit);
+couponForm.addEventListener("click", handleCouponSubmit);
 couponForm.addEventListener("submit", handleCouponSubmit);
 generatePinsButton.addEventListener("click", generateNewPins);
 clearMasterFormButton.addEventListener("click", clearMasterForm);
