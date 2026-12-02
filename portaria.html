@@ -3,57 +3,54 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Verificando portaria...</title>
-  <style>
-    body { background: #0D1014; color: #21BDC1; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: sans-serif; }
-    .spinner { width: 40px; height: 40px; border: 4px solid rgba(33, 189, 193, 0.2); border-top-color: #21BDC1; border-radius: 50%; animation: spin 1s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-  </style>
+  <title>Portaria | Confirmaê</title>
+  <link rel="icon" type="image/png" href="assets/img/confirmae-icon.png" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/css/style-v2.css" />
 </head>
-<body>
-  <div class="spinner"></div>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const firebaseConfigV1 = {
-      apiKey: "AIzaSyAd_csKRHD2dEzyszjzCC3bTJvpHH_YUf8",
-      authDomain: "confirmae-e629a.firebaseapp.com",
-      projectId: "confirmae-e629a",
-      storageBucket: "confirmae-e629a.firebasestorage.app",
-      messagingSenderId: "372030861002",
-      appId: "1:372030861002:web:d688248aef7a5297b8ce33"
-    };
-
-    const appV1 = initializeApp(firebaseConfigV1, "appV1");
-    const dbV1 = getFirestore(appV1);
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const eventId = urlParams.get("evento");
-
-    async function checkAndRedirect() {
-      if (!eventId) {
-        window.location.replace(`portaria_v2.html${window.location.search}`);
-        return;
-      }
-
-      try {
-        const eventRef = doc(dbV1, "events", eventId);
-        const eventSnap = await getDoc(eventRef);
-
-        if (eventSnap.exists()) {
-          window.location.replace(`v1/portaria.html${window.location.search}`);
-        } else {
-          window.location.replace(`portaria_v2.html${window.location.search}`);
-        }
-      } catch (error) {
-        console.warn("Erro na verificação:", error);
-        window.location.replace(`portaria_v2.html${window.location.search}`);
-      }
-    }
-
-    checkAndRedirect();
-  </script>
+<body class="page-admin">
+  <header class="site-header">
+    <div class="container header-content">
+      <a href="index.html" class="brand"><span class="brand-icon">✓</span><span class="brand-text">Confirmaê Portaria</span></a>
+      <nav class="main-nav"><a href="index.html">Início</a><a href="admin.html">Painel evento</a></nav>
+    </div>
+  </header>
+  <main class="dashboard-main">
+    <section class="container dashboard-header">
+      <div><span class="eyebrow">Controle de entrada</span><h1>Validação da portaria</h1><p>Informe o ID e o PIN da portaria para liberar o leitor.</p></div>
+      <div class="event-selector-card">
+        <label for="gateEventIdInput">ID do evento</label>
+        <input type="text" id="gateEventIdInput" value="evento-demo" />
+        <label for="gatePinInput">PIN da portaria</label>
+        <input type="password" id="gatePinInput" placeholder="Digite o PIN" />
+        <small id="gateAccessHelpText">Use o PIN enviado pelo anfitrião.</small>
+        <button type="button" class="btn btn-primary" id="unlockGateButton">Liberar portaria</button>
+      </div>
+    </section>
+    <section class="container dashboard-grid" data-gate-workspace hidden>
+      <article class="panel-card">
+        <div class="panel-heading"><div><span class="eyebrow">Leitor QR Code</span><h2>Câmera</h2></div></div>
+        <div id="qrReader" class="qr-reader-box"><div id="scannerIdleContent"><p>Clique em iniciar câmera.</p></div></div>
+        <div class="hero-actions"><button type="button" class="btn btn-primary" id="startScannerButton">Iniciar câmera</button><button type="button" class="btn btn-secondary" id="stopScannerButton">Parar câmera</button></div>
+      </article>
+      <article class="panel-card">
+        <div class="panel-heading"><div><span class="eyebrow">Validação manual</span><h2>Link ou token</h2></div></div>
+        <form class="guest-form" id="manualValidationForm">
+          <div class="form-group"><label for="qrInput">Link ou token</label><input type="text" id="qrInput" placeholder="Cole aqui" /></div>
+          <button type="submit" class="btn btn-primary">Validar entrada</button>
+        </form>
+      </article>
+    </section>
+    <section class="container" data-gate-workspace hidden style="margin-top: 24px;">
+      <article class="panel-card">
+        <div class="panel-heading"><div><span class="eyebrow">Resultado</span><h2>Status</h2></div></div>
+        <div id="validationResult"><p>Aguardando leitura.</p></div>
+      </article>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="container footer-content footer-content-branded"><div class="footer-brand-note"><p>© 2026 Confirmaê.</p></div></div></footer>
+  <script src="assets/js/theme.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <script type="module" src="assets/js/portaria.js"></script>
 </body>
 </html>
