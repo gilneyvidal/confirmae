@@ -5,9 +5,17 @@ const CONFIRMAE_THEME = {
   business: {
     whatsappNumberInternational: "5511968649673",
     whatsappDisplay: "(11) 96864-9673",
-    pixBank: "Mercado Pago",
+
+    /* Chave Pix — formato exibido para o usuário */
     pixKey: "11968649673",
     pixHolder: "Gilney Wesley Aparecido Vidal",
+    pixBank: "Mercado Pago",
+
+    /* Chave Pix — formato EMV (BR Code do Banco Central) */
+    pixKeyBrCode: "+5511968649673",
+    pixHolderBrCode: "GILNEY WESLEY VIDAL",
+    pixCityBrCode: "MOGI DAS CRUZES",
+
     unlockPrice: "R$ 29,90",
     paymentDescription: "Liberação de novo evento no Confirmaê"
   },

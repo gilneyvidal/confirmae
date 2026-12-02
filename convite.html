@@ -1,153 +1,68 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <link rel="manifest" href="manifest.webmanifest" />
-<meta name="theme-color" content="#0D1014" />
-<meta name="mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-title" content="Confirmaê" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <title>Convite | Confirmaê</title>
-
-  <meta
-    name="description"
-    content="Página de confirmação de presença do convidado no Confirmaê."
-  />
-
-  <link rel="icon" type="image/png" href="assets/img/confirmae-icon.png" />
-<link rel="apple-touch-icon" href="assets/img/confirmae-icon.png" />
-<link rel="stylesheet" href="assets/css/style.css?v=footer-1" />
+  <title>Verificando convite...</title>
+  <style>
+    body { background: #0D1014; color: #21BDC1; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: sans-serif; }
+    .spinner { width: 40px; height: 40px; border: 4px solid rgba(33, 189, 193, 0.2); border-top-color: #21BDC1; border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
+<body>
+  <div class="spinner"></div>
+  
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-<body class="page-invitation">
-  <header class="site-header">
-    <div class="container header-content">
-      <a href="index.html" class="brand" aria-label="Página inicial do Confirmaê">
-        <span class="brand-icon">✓</span>
-        <span class="brand-text">Confirmaê</span>
-      </a>
+    // Configuração do Firebase ANTIGO (V1)
+    const firebaseConfigV1 = {
+      apiKey: "AIzaSyAd_csKRHD2dEzyszjzCC3bTJvpHH_YUf8",
+      authDomain: "confirmae-e629a.firebaseapp.com",
+      projectId: "confirmae-e629a",
+      storageBucket: "confirmae-e629a.firebasestorage.app",
+      messagingSenderId: "372030861002",
+      appId: "1:372030861002:web:d688248aef7a5297b8ce33"
+    };
 
-      <nav class="main-nav" aria-label="Menu principal">
-        <a href="index.html">Início</a>
-        <a href="admin.html">Anfitrião</a>
-        <a href="portaria.html">Portaria</a>
-      </nav>
-    </div>
-  </header>
+    const appV1 = initializeApp(firebaseConfigV1, "appV1");
+    const dbV1 = getFirestore(appV1);
 
-  <main class="invitation-main">
-    <section class="container invitation-wrapper">
-      <article class="invitation-card">
-        <div class="invitation-cover">
-          <span class="eyebrow">Convite especial</span>
-          <h1 id="guestGreeting">Carregando convite...</h1>
-          <p id="eventIntro">
-            Aguarde enquanto buscamos as informações do seu convite.
-          </p>
-        </div>
+    const urlParams = new URLSearchParams(window.location.search);
+    const eventId = urlParams.get("evento");
+    const guestId = urlParams.get("convidado");
 
-        <div class="invitation-body">
-          <div class="event-info-box">
-            <span class="event-type" id="eventType">Evento</span>
-            <h2 id="eventName">Carregando evento...</h2>
+    async function checkAndRedirect() {
+      // Se não tem evento na URL, vai direto pro convite do v2 (ou home)
+      if (!eventId) {
+        window.location.replace("convite_v2.html" + window.location.search);
+        return;
+      }
 
-            <ul class="event-details-list">
-              <li>
-                <strong>Data:</strong>
-                <span id="eventDate">--</span>
-              </li>
-              <li>
-                <strong>Horário:</strong>
-                <span id="eventTime">--</span>
-              </li>
-              <li>
-                <strong>Local:</strong>
-                <span id="eventLocation">--</span>
-              </li>
-            </ul>
-          </div>
+      try {
+        // Tenta buscar o evento no banco antigo
+        const eventRef = doc(dbV1, "events", eventId);
+        const eventSnap = await getDoc(eventRef);
 
-          <div class="guest-confirmation-box">
-            <h3>Confirmação de presença</h3>
+        if (eventSnap.exists()) {
+          // É um evento ANTIGO. Redireciona para a pasta /v1/
+          console.log("Evento antigo detectado. Redirecionando para v1...");
+          window.location.replace(`v1/convite.html${window.location.search}`);
+        } else {
+          // Não achou no banco antigo. É um evento NOVO.
+          console.log("Evento novo detectado. Carregando v2...");
+          window.location.replace(`convite_v2.html${window.location.search}`);
+        }
+      } catch (error) {
+        console.warn("Erro ao verificar banco antigo:", error);
+        // Se der erro de rede, joga para a v2 por segurança
+        window.location.replace(`convite_v2.html${window.location.search}`);
+      }
+    }
 
-            <p id="confirmationMessage">
-              Estamos carregando seu convite.
-            </p>
-
-            <div class="current-status-box" id="currentStatusBox">
-              <span class="status-dot status-dot-waiting"></span>
-              <span id="currentStatusText">Carregando...</span>
-            </div>
-
-            <div class="confirmation-actions">
-              <button type="button" class="btn btn-primary" id="acceptButton">
-                Sim, vou comparecer
-              </button>
-
-              <button type="button" class="btn btn-danger" id="declineButton">
-                Não poderei comparecer
-              </button>
-            </div>
-
-            <p class="small-note">
-              Sua resposta será salva online no painel do anfitrião.
-            </p>
-          </div>
-        </div>
-      </article>
-
-      <aside class="side-panel">
-        <h2>Seu convite</h2>
-
-        <div class="guest-summary-card">
-          <span class="guest-avatar" id="guestInitial">C</span>
-
-          <div>
-            <strong id="guestName">Convidado</strong>
-            <small id="guestToken">Token do convite</small>
-          </div>
-        </div>
-
-        <div class="qr-code-box" id="invitationQrCodeBox">
-          <p class="small-note">Carregando QR Code...</p>
-        </div>
-
-        <p>
-          Este QR Code é exclusivo do seu convite. Ele pode ser apresentado na
-          portaria para validar sua entrada.
-        </p>
-      </aside>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-  <div class="container footer-content footer-content-branded">
-    <div class="footer-brand-note">
-      <p>© 2026 Confirmaê.</p>
-      <p>Confirmaê é um sistema desenvolvido por Vidal Design Solutions.</p>
-    </div>
-
-    <a
-      href="http://www.vidaldesignsolutions.com.br"
-      class="developer-badge"
-      target="_blank"
-      rel="noopener"
-      aria-label="Acessar site da Vidal Design Solutions"
-    >
-      <span>Desenvolvido por</span>
-      <img
-        src="assets/img/vidal-design-logo.png"
-        alt="Vidal Design Solutions"
-      />
-    </a>
-  </div>
-</footer>
-
-  <script src="assets/js/theme.js?v=brand-1"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script type="module" src="assets/js/convite.js"></script>
-  <script src="assets/js/pwa.js?v=pwa-1"></script>
+    checkAndRedirect();
+  </script>
 </body>
 </html>
