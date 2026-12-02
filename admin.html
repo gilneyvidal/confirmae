@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="assets/css/style.css" />
   <link rel="stylesheet" href="assets/css/style-v2.css" />
   <style>
-    /* Estilo do Tooltip para Acompanhantes */
     .guest-name-cell { position: relative; cursor: pointer; }
     .companions-tooltip {
       display: none; position: absolute; top: 100%; left: 0; z-index: 10;
@@ -63,11 +62,13 @@
       </article>
     </section>
 
+    <!-- NOVOS CONTADORES -->
     <section class="container stats-grid" data-event-workspace hidden>
       <article class="stat-card"><span>Total de Pessoas</span><strong id="totalGuests">0</strong></article>
+      <article class="stat-card"><span>Adultos</span><strong id="adultsGuests">0</strong></article>
+      <article class="stat-card"><span>Crianças</span><strong id="childrenGuests">0</strong></article>
       <article class="stat-card"><span>Aguardando</span><strong id="waitingGuests">0</strong></article>
       <article class="stat-card"><span>Aceitos</span><strong id="acceptedGuests">0</strong></article>
-      <article class="stat-card"><span>Recusados</span><strong id="declinedGuests">0</strong></article>
       <article class="stat-card"><span>Presentes</span><strong id="presentGuests">0</strong></article>
     </section>
 
@@ -122,7 +123,6 @@
     </section>
   </main>
 
-  <!-- MODAL QR CODE -->
   <div class="modal-overlay" id="qrModal" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-header"><div><span class="eyebrow">Convite individual</span><h2 id="qrModalTitle">QR Code</h2></div><button type="button" class="modal-close" id="closeQrModal">×</button></div>
@@ -134,10 +134,9 @@
     </div>
   </div>
 
-  <!-- MODAL DE EDIÇÃO -->
   <div class="modal-overlay" id="editGuestModal" aria-hidden="true">
     <div class="modal-card">
-      <div class="modal-header"><div><span class="eyebrow">Editar convidado</span><h2 id="editModalTitle">Atualizar dados</h2></div><button type="button" class="modal-close" id="closeEditModal">×</button></div>
+      <div class="modal-header"><div><span class="eyebrow">Editar convidado</span><h2>Atualizar dados</h2></div><button type="button" class="modal-close" id="closeEditModal">×</button></div>
       <div class="qr-modal-body">
         <form id="editGuestForm">
           <input type="hidden" id="editGuestId" />
@@ -160,7 +159,6 @@
     </div>
   </div>
 
-  <!-- MODAL CRIADO COM SUCESSO -->
   <div class="modal-overlay" id="guestCreatedModal" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-header"><div><span class="eyebrow">Sucesso!</span><h2>Convite Criado</h2></div><button type="button" class="modal-close" id="closeGuestCreatedModal">×</button></div>
