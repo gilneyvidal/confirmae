@@ -3,16 +3,24 @@
 <head>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#0D1014" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Confirmaê" />
-  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Painel do Anfitrião | Confirmaê</title>
   <link rel="icon" type="image/png" href="assets/img/confirmae-icon.png" />
-  <link rel="apple-touch-icon" href="assets/img/confirmae-icon.png" />
   <link rel="stylesheet" href="assets/css/style.css" />
   <link rel="stylesheet" href="assets/css/style-v2.css" />
+  <style>
+    /* Estilo do Tooltip para Acompanhantes */
+    .guest-name-cell { position: relative; cursor: pointer; }
+    .companions-tooltip {
+      display: none; position: absolute; top: 100%; left: 0; z-index: 10;
+      background: #1F2630; border: 1px solid var(--color-primary); border-radius: 8px;
+      padding: 8px 12px; width: max-content; max-width: 250px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      font-size: 0.85rem; color: #fff; margin-top: 4px;
+    }
+    .guest-name-cell:hover .companions-tooltip { display: block; }
+    .tooltip-item { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .tooltip-item:last-child { border-bottom: none; }
+  </style>
 </head>
 <body class="page-admin">
   <header class="site-header">
@@ -33,14 +41,13 @@
         <span class="eyebrow">Painel do anfitrião</span>
         <h1>Acesse seu evento</h1>
         <p>Informe o ID e o PIN do painel para personalizar, cadastrar convidados e acompanhar confirmações.</p>
-        <div class="hero-actions"><a href="index.html#contratar" class="btn btn-primary">Criar/contratar novo evento</a></div>
       </div>
       <div class="event-selector-card">
         <label for="eventIdInput">ID do evento</label>
         <input type="text" id="eventIdInput" value="evento-demo" />
         <label for="eventPanelPinInput">PIN do painel</label>
         <input type="password" id="eventPanelPinInput" placeholder="Digite o PIN do painel" />
-        <small id="panelPinHelpText">O PIN é enviado pelo WhatsApp após a liberação do evento.</small>
+        <small id="panelPinHelpText">O PIN é enviado pelo WhatsApp após a liberação.</small>
         <button type="button" class="btn btn-secondary" id="loadEventButton">Acessar evento</button>
       </div>
     </section>
@@ -51,12 +58,8 @@
         <div class="features-grid">
           <article class="feature-card"><div class="feature-icon">ID</div><h3 id="lockedEventIdText">evento</h3><p>Este ID ainda não foi liberado.</p></article>
           <article class="feature-card"><div class="feature-icon">PIX</div><h3 id="unlockPriceText">Planos</h3><p><strong>Banco:</strong> <span id="pixBankText"></span><br /><strong>Chave:</strong> <span id="pixKeyText"></span><br /><strong>Nome:</strong> <span id="pixHolderText"></span></p></article>
-          <article class="feature-card"><div class="feature-icon">WA</div><h3>Enviar comprovante</h3><p>Após o pagamento, envie o comprovante pelo WhatsApp.</p></article>
         </div>
-        <div class="hero-actions">
-          <a href="#" class="btn btn-primary" id="unlockWhatsappLink" target="_blank" rel="noopener">Falar no WhatsApp</a>
-          <button type="button" class="btn btn-secondary" id="copyPixButton">Copiar chave Pix</button>
-        </div>
+        <div class="hero-actions"><a href="#" class="btn btn-primary" id="unlockWhatsappLink" target="_blank">Falar no WhatsApp</a><button type="button" class="btn btn-secondary" id="copyPixButton">Copiar chave Pix</button></div>
       </article>
     </section>
 
@@ -77,11 +80,9 @@
           <div class="form-group"><label for="eventHostInput">Nome do anfitrião</label><input type="text" id="eventHostInput" /></div>
           <div class="form-group"><label for="eventDateIsoInput">Data do evento</label><input type="date" id="eventDateIsoInput" required /></div>
           <div class="form-group"><label for="eventTimeInput">Horário do evento</label><input type="time" id="eventTimeInput" required /></div>
-          <div class="form-group"><label for="eventLocationInput">Local (Endereço completo)</label><input type="text" id="eventLocationInput" list="address-suggestions" required autocomplete="off" /><datalist id="address-suggestions"></datalist></div>
-          <div class="form-group"><label for="eventIntroCategory">Categoria da Mensagem</label><select id="eventIntroCategory"><option value="casamento">Casamento</option><option value="aniversario">Aniversário</option><option value="formatura">Formatura</option><option value="corporativo">Corporativo</option><option value="cha-bebe">Chá de Bebê</option></select></div>
-          <div class="form-group"><label for="eventIntroVariation">Sugestão</label><select id="eventIntroVariation"></select></div>
+          <div class="form-group"><label for="eventLocationInput">Local</label><input type="text" id="eventLocationInput" required /></div>
           <div class="form-group"><label for="eventIntroInput">Mensagem do convite</label><textarea id="eventIntroInput" rows="4" required></textarea></div>
-          <button type="submit" class="btn btn-primary" style="margin-top: 16px;">Salvar dados do evento</button>
+          <button type="submit" class="btn btn-primary">Salvar dados do evento</button>
         </form>
       </article>
     </section>
@@ -90,30 +91,18 @@
       <article class="panel-card">
         <div class="panel-heading"><div><span class="eyebrow">Novo convidado</span><h2>Cadastrar convite</h2></div></div>
         <form class="guest-form" id="guestForm">
-          <button type="button" class="btn btn-secondary" id="pickContactButton" hidden style="margin-bottom: 8px; border: 1px dashed var(--color-primary); background: rgba(33,189,193,0.05);">Buscar contato da agenda</button>
           <div class="form-group"><label for="guestNameInput">Nome do convidado</label><input type="text" id="guestNameInput" required /></div>
           <div class="form-group"><label for="guestPhoneInput">Telefone</label><input type="tel" id="guestPhoneInput" /></div>
           <div class="form-group"><label for="guestEmailInput">E-mail</label><input type="email" id="guestEmailInput" /></div>
-          
-          <!-- NOVO SISTEMA DE ACOMPANHANTES -->
           <div class="form-group" style="background: rgba(255,255,255,0.03); padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
             <label>Acompanhantes</label>
             <div id="companionsList" style="margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;"></div>
-            
             <div style="display: grid; grid-template-columns: 1fr 100px auto; gap: 8px; align-items: end;">
-              <div>
-                <input type="text" id="compNameInput" placeholder="Nome do acompanhante" style="min-height: 36px; font-size: 0.9rem;" />
-              </div>
-              <div>
-                <select id="compTypeInput" style="min-height: 36px; font-size: 0.9rem; padding: 0 10px;">
-                  <option value="adult">Adulto</option>
-                  <option value="child">Criança</option>
-                </select>
-              </div>
+              <input type="text" id="compNameInput" placeholder="Nome" style="min-height: 36px; font-size: 0.9rem;" />
+              <select id="compTypeInput" style="min-height: 36px; font-size: 0.9rem; padding: 0 10px;"><option value="adult">Adulto</option><option value="child">Criança</option></select>
               <button type="button" class="btn btn-secondary" id="addCompanionBtn" style="min-height: 36px; padding: 0 12px;">+</button>
             </div>
           </div>
-
           <button type="submit" class="btn btn-primary" style="margin-top: 16px;">Criar convite</button>
         </form>
       </article>
@@ -121,10 +110,7 @@
       <article class="panel-card panel-card-large">
         <div class="panel-heading">
           <div><span class="eyebrow">Lista de convidados</span><h2>Status dos convites</h2></div>
-          <div class="table-actions">
-            <button type="button" class="btn btn-secondary btn-small" id="exportAllGuestsButton">Exportar todos</button>
-            <button type="button" class="btn btn-secondary btn-small" id="resetDemoButton">Restaurar demo</button>
-          </div>
+          <div class="table-actions"><button type="button" class="btn btn-secondary btn-small" id="exportAllGuestsButton">Exportar todos</button><button type="button" class="btn btn-secondary btn-small" id="resetDemoButton">Restaurar demo</button></div>
         </div>
         <div class="table-wrapper">
           <table class="guest-table">
@@ -136,6 +122,7 @@
     </section>
   </main>
 
+  <!-- MODAL QR CODE -->
   <div class="modal-overlay" id="qrModal" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-header"><div><span class="eyebrow">Convite individual</span><h2 id="qrModalTitle">QR Code</h2></div><button type="button" class="modal-close" id="closeQrModal">×</button></div>
@@ -147,6 +134,33 @@
     </div>
   </div>
 
+  <!-- MODAL DE EDIÇÃO -->
+  <div class="modal-overlay" id="editGuestModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header"><div><span class="eyebrow">Editar convidado</span><h2 id="editModalTitle">Atualizar dados</h2></div><button type="button" class="modal-close" id="closeEditModal">×</button></div>
+      <div class="qr-modal-body">
+        <form id="editGuestForm">
+          <input type="hidden" id="editGuestId" />
+          <div class="form-group"><label for="editGuestName">Nome</label><input type="text" id="editGuestName" required /></div>
+          <div class="form-group"><label for="editGuestPhone">Telefone</label><input type="tel" id="editGuestPhone" /></div>
+          <div class="form-group"><label for="editGuestEmail">E-mail</label><input type="email" id="editGuestEmail" /></div>
+          
+          <div class="form-group" style="margin-top: 16px; border-top: 1px dashed rgba(255,255,255,0.2); padding-top: 16px;">
+            <label>Acompanhantes</label>
+            <div id="editCompanionsList" style="margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;"></div>
+            <div style="display: grid; grid-template-columns: 1fr 100px auto; gap: 8px; align-items: end;">
+              <input type="text" id="editCompName" placeholder="Nome" style="min-height: 36px;" />
+              <select id="editCompType" style="min-height: 36px;"><option value="adult">Adulto</option><option value="child">Criança</option></select>
+              <button type="button" class="btn btn-secondary" id="addEditCompanionBtn" style="min-height: 36px;">+</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top: 20px; width: 100%;">Salvar Alterações</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CRIADO COM SUCESSO -->
   <div class="modal-overlay" id="guestCreatedModal" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-header"><div><span class="eyebrow">Sucesso!</span><h2>Convite Criado</h2></div><button type="button" class="modal-close" id="closeGuestCreatedModal">×</button></div>
