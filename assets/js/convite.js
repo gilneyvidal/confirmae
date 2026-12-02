@@ -17,8 +17,6 @@ const guestName = document.getElementById("guestName");
 const guestToken = document.getElementById("guestToken");
 const invitationQrCodeBox = document.getElementById("invitationQrCodeBox");
 const saveQrButton = document.getElementById("saveQrButton");
-
-// Novos elementos
 const companionsArea = document.getElementById("companionsArea");
 const companionsList = document.getElementById("companionsList");
 
@@ -33,17 +31,14 @@ function renderStatus(status) {
 
 function renderCompanions() {
   if (!currentGuest || !currentGuest.companions || currentGuest.companions.length === 0) {
-    companionsArea.style.display = "none";
-    return;
+    companionsArea.style.display = "none"; return;
   }
-  
   companionsArea.style.display = "block";
   companionsList.innerHTML = currentGuest.companions.map(comp => {
     const isAccepted = comp.status === "accepted";
     const isDeclined = comp.status === "declined";
-    
     return `
-      <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 6px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 6px; margin-bottom: 6px;">
         <div>
           <strong style="color: #fff; display: block;">${escapeHtml(comp.name)}</strong>
           <small style="color: var(--color-muted);">${comp.type === 'adult' ? 'Adulto' : 'Criança'}</small>
@@ -57,12 +52,10 @@ function renderCompanions() {
   }).join("");
 }
 
-// Função global para o botão funcionar
 window.toggleCompanionStatus = async function(compId, newStatus) {
   const comp = currentGuest.companions.find(c => c.id === compId);
   if (!comp) return;
-  
-  comp.status = comp.status === newStatus ? "waiting" : newStatus; // Se clicar no mesmo, volta pra waiting
+  comp.status = comp.status === newStatus ? "waiting" : newStatus;
   renderCompanions();
   await updateGuest(eventId, guestId, { companions: currentGuest.companions });
 };
@@ -78,6 +71,28 @@ function renderEventInfo(info) {
   if (info.location) eventLocation.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(info.location)}`;
 }
 
+// FUNÇÃO CORRIGIDA DO QR CODE
+function renderInvitationQrCode() {
+  if (!invitationQrCodeBox) return;
+  invitationQrCodeBox.innerHTML = "";
+  
+  // Pequeno delay para garantir que o DOM está pronto
+  setTimeout(() => {
+    if (typeof QRCode === "undefined") { 
+      invitationQrCodeBox.innerHTML = `<p class="small-note">Erro ao carregar QR Code.</p>`; 
+      return; 
+    }
+    new QRCode(invitationQrCodeBox, { 
+      text: window.location.href, 
+      width: 220, 
+      height: 220, 
+      colorDark: "#221b35", 
+      colorLight: "#ffffff", 
+      correctLevel: QRCode.CorrectLevel.H 
+    });
+  }, 100);
+}
+
 async function renderGuest() {
   acceptButton.disabled = true; declineButton.disabled = true;
   try {
@@ -89,7 +104,9 @@ async function renderGuest() {
       guestGreeting.textContent = "Convite não encontrado";
       guestName.textContent = "Convidado não localizado";
       confirmationMessage.textContent = "Não encontramos este convite.";
-      renderStatus("declined"); return;
+      renderStatus("declined"); 
+      renderInvitationQrCode(); // Chama mesmo se não achar o convidado, para não ficar em branco
+      return;
     }
 
     currentGuest = guest;
@@ -104,8 +121,12 @@ async function renderGuest() {
     else confirmationMessage.textContent = "Confirme sua presença e de seus acompanhantes abaixo.";
 
     renderCompanions();
+    renderInvitationQrCode(); // Chama aqui também
     acceptButton.disabled = false; declineButton.disabled = false;
-  } catch (error) { console.error(error); }
+  } catch (error) { 
+    console.error(error); 
+    renderInvitationQrCode(); // Garante que o QR apareça mesmo em caso de erro no banco
+  }
 }
 
 async function acceptInvitation() {
@@ -125,12 +146,11 @@ async function declineInvitation() {
   } catch (e) { alert("Erro."); }
 }
 
-// (Mantida a lógica de salvar o QR Code que já estava funcionando)
 async function saveQrToGallery() {
   const canvas = invitationQrCodeBox.querySelector("canvas");
   if (!canvas) {
     const img = invitationQrCodeBox.querySelector("img");
-    if (img && img.src) { const a = document.createElement("a"); a.href = img.src; a.download = `qrcode-${guestName.textContent}.png`; a.click(); return; }
+    if (img && img.src) { const a = document.createElement("a"); a.href = img.src; a.download = `qrcode.png`; a.click(); return; }
     return alert("Erro ao gerar QR.");
   }
   canvas.toBlob(async (blob) => {
