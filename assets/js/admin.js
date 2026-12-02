@@ -33,11 +33,14 @@ const guestForm = document.getElementById("guestForm");
 const guestTableBody = document.getElementById("guestTableBody");
 const resetDemoButton = document.getElementById("resetDemoButton");
 const exportAllGuestsButton = document.getElementById("exportAllGuestsButton");
-const totalGuests = document.getElementById("totalGuests");
-const waitingGuests = document.getElementById("waitingGuests");
-const acceptedGuests = document.getElementById("acceptedGuests");
-const declinedGuests = document.getElementById("declinedGuests");
-const presentGuests = document.getElementById("presentGuests");
+
+// NOVOS CONTADORES
+const totalGuestsEl = document.getElementById("totalGuests");
+const adultsGuestsEl = document.getElementById("adultsGuests");
+const childrenGuestsEl = document.getElementById("childrenGuests");
+const waitingGuestsEl = document.getElementById("waitingGuests");
+const acceptedGuestsEl = document.getElementById("acceptedGuests");
+const presentGuestsEl = document.getElementById("presentGuests");
 
 const qrModal = document.getElementById("qrModal");
 const closeQrModal = document.getElementById("closeQrModal");
@@ -55,13 +58,11 @@ const createdGuestPhoneNote = document.getElementById("createdGuestPhoneNote");
 const sendWhatsappCreatedBtn = document.getElementById("sendWhatsappCreatedBtn");
 const copyCreatedLinkBtn = document.getElementById("copyCreatedLinkBtn");
 
-// NOVOS ELEMENTOS PARA ACOMPANHANTES DO CADASTRO
 const companionsList = document.getElementById("companionsList");
 const compNameInput = document.getElementById("compNameInput");
 const compTypeInput = document.getElementById("compTypeInput");
 const addCompanionBtn = document.getElementById("addCompanionBtn");
 
-// NOVOS ELEMENTOS PARA EDIÇÃO
 const editGuestModal = document.getElementById("editGuestModal");
 const closeEditModal = document.getElementById("closeEditModal");
 const editGuestForm = document.getElementById("editGuestForm");
@@ -77,13 +78,12 @@ const addEditCompanionBtn = document.getElementById("addEditCompanionBtn");
 let currentEventId = getQueryParam("evento") || CONFIRMAE_THEME.defaultEventId;
 let currentQrLink = ""; let currentQrGuestName = ""; let currentEventInfo = null;
 let currentGuests = []; 
-let tempCompanions = []; // Para o form de criação
-let tempEditCompanions = []; // Para o form de edição
+let tempCompanions = []; 
+let tempEditCompanions = []; 
 
 eventIdInput.value = currentEventId;
 eventPanelPinInput.value = getQueryParam("pin") || "";
 
-// Lógica para adicionar acompanhantes no ato do cadastro
 function renderTempCompanions() {
   companionsList.innerHTML = tempCompanions.map((comp, index) => `
     <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px; font-size: 0.9rem;">
@@ -101,7 +101,6 @@ addCompanionBtn.addEventListener("click", () => {
   compNameInput.value = ""; renderTempCompanions();
 });
 
-// Lógica para adicionar acompanhantes na edição
 function renderTempEditCompanions() {
   editCompanionsList.innerHTML = tempEditCompanions.map((comp, index) => `
     <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px; font-size: 0.9rem;">
@@ -151,16 +150,32 @@ function showPinRequiredMessage() {
   setTableLoading("Informe o ID e o PIN.");
 }
 
+// NOVA FUNÇÃO DE CONTAGEM COM ADULTOS E CRIANÇAS
 function updateStats(guests) {
-  let totalPeople = 0; let waiting = 0, accepted = 0, declined = 0, present = 0;
+  let totalPeople = 0, adults = 0, children = 0, waiting = 0, accepted = 0, present = 0;
+
   guests.forEach(g => {
     totalPeople += 1 + (g.companions?.length || 0);
-    if (g.status === "waiting") waiting++;
-    else if (g.status === "accepted") accepted++;
-    else if (g.status === "declined") declined++;
-    else if (g.status === "present") present++;
+    
+    // Conta o principal (assume adulto por padrão)
+    if (g.status === "accepted") { accepted++; adults++; }
+    else if (g.status === "waiting" || g.status === "created") { waiting++; adults++; }
+    else if (g.status === "present") { present++; adults++; }
+    // Se recusou, não entra na conta de adultos/crianças
+
+    // Conta os acompanhantes
+    (g.companions || []).forEach(c => {
+      if (c.type === "adult") adults++;
+      else if (c.type === "child") children++;
+    });
   });
-  totalGuests.textContent = totalPeople; waitingGuests.textContent = waiting; acceptedGuests.textContent = accepted; declinedGuests.textContent = declined; presentGuests.textContent = present;
+
+  totalGuestsEl.textContent = totalPeople;
+  adultsGuestsEl.textContent = adults;
+  childrenGuestsEl.textContent = children;
+  waitingGuestsEl.textContent = waiting;
+  acceptedGuestsEl.textContent = accepted;
+  presentGuestsEl.textContent = present;
 }
 
 function formatDateToLongText(dateStr) {
@@ -210,7 +225,6 @@ async function renderGuests() {
     const s = getGuestStatusInfo(guest); const link = buildInvitationLink(guest.eventId, guest.id);
     const comps = guest.companions || [];
     
-    // Monta o HTML do Tooltip
     let tooltipHtml = "";
     if (comps.length > 0) {
       tooltipHtml = `<div class="companions-tooltip">`;
@@ -315,16 +329,13 @@ async function handleGuestFormSubmit(event) {
   } finally { btn.disabled = false; btn.textContent = "Criar convite"; }
 }
 
-// EDIÇÃO DE CONVIDADO
 function openEditModal(guest) {
   editGuestId.value = guest.id;
   editGuestName.value = guest.name;
   editGuestPhone.value = guest.phone || "";
   editGuestEmail.value = guest.email || "";
-  
   tempEditCompanions = guest.companions ? [...guest.companions] : [];
   renderTempEditCompanions();
-  
   editGuestModal.classList.add("is-open"); editGuestModal.setAttribute("aria-hidden", "false");
 }
 
@@ -334,17 +345,13 @@ async function handleEditSubmit(e) {
   const id = editGuestId.value;
   try {
     await updateGuest(currentEventId, id, {
-      name: editGuestName.value.trim(),
-      phone: editGuestPhone.value.trim(),
-      email: editGuestEmail.value.trim(),
-      companions: tempEditCompanions
+      name: editGuestName.value.trim(), phone: editGuestPhone.value.trim(), email: editGuestEmail.value.trim(), companions: tempEditCompanions
     });
     alert("Convidado atualizado com sucesso!");
     editGuestModal.classList.remove("is-open"); editGuestModal.setAttribute("aria-hidden", "true");
     await renderGuests();
-  } catch (error) {
-    console.error(error); alert("Erro ao salvar.");
-  } finally { btn.disabled = false; btn.textContent = "Salvar Alterações"; }
+  } catch (error) { console.error(error); alert("Erro ao salvar."); }
+  finally { btn.disabled = false; btn.textContent = "Salvar Alterações"; }
 }
 
 editGuestForm.addEventListener("submit", handleEditSubmit);
@@ -379,8 +386,6 @@ downloadQrButton.addEventListener("click", downloadCurrentQrCode);
 
 closeGuestCreatedModal.addEventListener("click", () => { guestCreatedModal.classList.remove("is-open"); guestCreatedModal.setAttribute("aria-hidden", "true"); });
 guestCreatedModal.addEventListener("click", (e) => { if (e.target === guestCreatedModal) { guestCreatedModal.classList.remove("is-open"); guestCreatedModal.setAttribute("aria-hidden", "true"); } });
-
-// EVENTOS DE FECHAR MODAL DE EDIÇÃO NO FUNDO
 editGuestModal.addEventListener("click", (e) => { if (e.target === editGuestModal) { editGuestModal.classList.remove("is-open"); editGuestModal.setAttribute("aria-hidden", "true"); } });
 
 hideEventWorkspace();
