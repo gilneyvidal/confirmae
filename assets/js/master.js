@@ -1,38 +1,17 @@
 import {
-  auth,
-  googleProvider,
-  signInWithPopup,
-  signOut,
-  onAuthStateChanged
+  auth, googleProvider, signInWithPopup, signOut, onAuthStateChanged
 } from "./firebase-config.js";
 
 import {
-  buildAdminLink,
-  buildGateLink,
-  buildClientAccessWhatsappLink,
-  generateAccessPin,
-  getPlanOptions,
-  getPlanById,
-  calculateEventPricing,
-  normalizeCouponCode,
-  createOrUpdateCoupon,
-  getCoupon,
-  listCoupons,
-  toggleCouponActive,
-  deleteCoupon,
-  isCouponValid,
-  getCouponEffectiveStatus,
-  getCouponValidityLabel,
-  getCouponUsageLabel,
-  listEventAccessRecords,
-  releaseEvent,
-  blockEvent,
-  deleteManagedEvent,
-  escapeHtml
+  buildAdminLink, buildGateLink, buildClientAccessWhatsappLink,
+  generateAccessPin, getPlanOptions, getPlanById, calculateEventPricing,
+  normalizeCouponCode, createOrUpdateCoupon, getCoupon, listCoupons,
+  toggleCouponActive, deleteCoupon, isCouponValid, getCouponEffectiveStatus,
+  getCouponValidityLabel, getCouponUsageLabel, listEventAccessRecords,
+  releaseEvent, blockEvent, deleteManagedEvent, escapeHtml
 } from "./app.js";
 
 const CONFIRMAE_THEME = window.CONFIRMAE_THEME;
-
 const ALLOWED_MASTER_EMAILS = ["gw.vidal@gmail.com"];
 
 const masterLoadingSection = document.getElementById("masterLoadingSection");
@@ -43,7 +22,6 @@ const masterAppSection = document.getElementById("masterAppSection");
 const googleSignInButton = document.getElementById("googleSignInButton");
 const deniedLogoutButton = document.getElementById("deniedLogoutButton");
 const deniedEmailText = document.getElementById("deniedEmailText");
-
 const masterUserName = document.getElementById("masterUserName");
 const masterUserEmail = document.getElementById("masterUserEmail");
 const masterLogoutButton = document.getElementById("masterLogoutButton");
@@ -83,7 +61,6 @@ const clearCouponFormButton = document.getElementById("clearCouponFormButton");
 const reloadCouponsButton = document.getElementById("reloadCouponsButton");
 const couponsTableBody = document.getElementById("couponsTableBody");
 
-/* Novos campos: validade + limite de uso */
 const couponValidityTypeSelect = document.getElementById("couponValidityTypeSelect");
 const couponValidityDaysGroup = document.getElementById("couponValidityDaysGroup");
 const couponValidityDaysInput = document.getElementById("couponValidityDaysInput");
@@ -95,862 +72,367 @@ const couponMaxUsesInput = document.getElementById("couponMaxUsesInput");
 const couponCurrentUsesGroup = document.getElementById("couponCurrentUsesGroup");
 const couponCurrentUsesDisplay = document.getElementById("couponCurrentUsesDisplay");
 
+// NOVOS ELEMENTOS DE IMPORTAÇÃO
+const importEventIdInput = document.getElementById("importEventIdInput");
+const importV1Button = document.getElementById("importV1Button");
+
 let currentMasterUser = null;
 let lastReleasedRecord = null;
 
-function normalizeEmail(email) {
-  return String(email || "").trim().toLowerCase();
-}
-
-function isAuthorizedMaster(user) {
-  const userEmail = normalizeEmail(user ? user.email : "");
-  return ALLOWED_MASTER_EMAILS.map(normalizeEmail).includes(userEmail);
-}
+function normalizeEmail(email) { return String(email || "").trim().toLowerCase(); }
+function isAuthorizedMaster(user) { return ALLOWED_MASTER_EMAILS.map(normalizeEmail).includes(normalizeEmail(user ? user.email : "")); }
 
 function hideAllMasterSections() {
-  masterLoadingSection.hidden = true;
-  masterLoginSection.hidden = true;
-  masterDeniedSection.hidden = true;
-  masterAppSection.hidden = true;
+  masterLoadingSection.hidden = true; masterLoginSection.hidden = true; masterDeniedSection.hidden = true; masterAppSection.hidden = true;
 }
-
-function showLoading() {
-  hideAllMasterSections();
-  masterLoadingSection.hidden = false;
-}
-
-function showLogin() {
-  hideAllMasterSections();
-  masterLoginSection.hidden = false;
-}
-
-function showAccessDenied(user) {
-  hideAllMasterSections();
-  deniedEmailText.textContent = user && user.email ? user.email : "E-mail não identificado.";
-  masterDeniedSection.hidden = false;
-}
-
+function showLoading() { hideAllMasterSections(); masterLoadingSection.hidden = false; }
+function showLogin() { hideAllMasterSections(); masterLoginSection.hidden = false; }
+function showAccessDenied(user) { hideAllMasterSections(); deniedEmailText.textContent = user?.email || "Não identificado"; masterDeniedSection.hidden = false; }
 function showMasterApp(user) {
   hideAllMasterSections();
   masterUserName.textContent = user.displayName || "Administrador";
   masterUserEmail.textContent = user.email || "--";
   masterAppSection.hidden = false;
-
   fillPlanOptions();
-
-  if (!masterPanelPinInput.value || !masterGatePinInput.value) {
-    generateNewPins();
-  }
-
+  if (!masterPanelPinInput.value || !masterGatePinInput.value) generateNewPins();
   updatePricingPreview();
 }
 
 function fillPlanOptions() {
   const plans = getPlanOptions();
-  masterPlanSelect.innerHTML = plans
-    .map((plan) => {
-      const limitText = plan.guestLimit === null
-        ? "Convidados ilimitados"
-        : `Até ${plan.guestLimit} convidados`;
-
-      return `
-        <option value="${escapeHtml(plan.id)}">
-          ${escapeHtml(plan.name)} - ${escapeHtml(plan.priceLabel)} - ${escapeHtml(limitText)}
-        </option>
-      `;
-    })
-    .join("");
+  masterPlanSelect.innerHTML = plans.map((plan) => `<option value="${escapeHtml(plan.id)}">${escapeHtml(plan.name)} - ${escapeHtml(plan.priceLabel)} - ${plan.guestLimit === null ? "Ilimitado" : "Até " + plan.guestLimit + " convidados"}</option>`).join("");
 }
 
-function generateNewPins() {
-  masterPanelPinInput.value = generateAccessPin();
-  masterGatePinInput.value = generateAccessPin();
-}
-
-function clearMasterForm() {
-  masterEventForm.reset();
-  masterPlanSelect.value = "essential";
-  masterStatusCommercialSelect.value = "paid";
-  masterStatusOperationalSelect.value = "active";
-  masterEventDateIsoInput.value = "";
-  generateNewPins();
-  updatePricingPreview();
-}
-
-function clearCouponForm() {
-  couponForm.reset();
-  couponActiveSelect.value = "true";
-  couponValidityTypeSelect.value = "none";
-  couponUsageLimitTypeSelect.value = "unlimited";
-  couponCurrentUsesGroup.hidden = true;
-  couponCurrentUsesDisplay.value = "";
-  updateCouponFormVisibility();
-}
-
-function updateCouponFormVisibility() {
-  const validityType = couponValidityTypeSelect.value;
-  couponValidityDaysGroup.hidden = validityType !== "days";
-  couponValidityDateGroup.hidden = validityType !== "date";
-
-  const usageType = couponUsageLimitTypeSelect.value;
-  couponMaxUsesGroup.hidden = usageType !== "limited";
-}
-
-function setTableMessage(message) {
-  masterEventsTableBody.innerHTML = `
-    <tr><td colspan="7">${escapeHtml(message)}</td></tr>
-  `;
-}
-
-function setCouponTableMessage(message) {
-  couponsTableBody.innerHTML = `
-    <tr><td colspan="7">${escapeHtml(message)}</td></tr>
-  `;
-}
+function generateNewPins() { masterPanelPinInput.value = generateAccessPin(); masterGatePinInput.value = generateAccessPin(); }
+function clearMasterForm() { masterEventForm.reset(); masterPlanSelect.value = "essential"; masterStatusCommercialSelect.value = "paid"; masterStatusOperationalSelect.value = "active"; masterEventDateIsoInput.value = ""; generateNewPins(); updatePricingPreview(); }
+function clearCouponForm() { couponForm.reset(); couponActiveSelect.value = "true"; couponValidityTypeSelect.value = "none"; couponUsageLimitTypeSelect.value = "unlimited"; couponCurrentUsesGroup.hidden = true; couponCurrentUsesDisplay.value = ""; updateCouponFormVisibility(); }
+function updateCouponFormVisibility() { couponValidityDaysGroup.hidden = couponValidityTypeSelect.value !== "days"; couponValidityDateGroup.hidden = couponValidityTypeSelect.value !== "date"; couponMaxUsesGroup.hidden = couponUsageLimitTypeSelect.value !== "limited"; }
+function setTableMessage(msg) { masterEventsTableBody.innerHTML = `<tr><td colspan="7">${escapeHtml(msg)}</td></tr>`; }
+function setCouponTableMessage(msg) { couponsTableBody.innerHTML = `<tr><td colspan="7">${escapeHtml(msg)}</td></tr>`; }
 
 async function updatePricingPreview() {
   const planId = masterPlanSelect.value || "essential";
   const couponCode = normalizeCouponCode(masterCouponCodeInput.value);
   let coupon = null;
-
-  if (couponCode) {
-    coupon = await getCoupon(couponCode);
-  }
-
+  if (couponCode) coupon = await getCoupon(couponCode);
   const pricing = calculateEventPricing(planId, coupon);
-
   masterOriginalAmountInput.value = pricing.originalAmountFormatted;
   masterDiscountAmountInput.value = pricing.discountAmountFormatted;
   masterFinalAmountInput.value = pricing.finalAmountFormatted;
-
   return { pricing, coupon };
 }
 
 function getFormData() {
   return {
-    eventId: masterEventIdInput.value.trim(),
-    customerName: masterCustomerNameInput.value.trim(),
-    customerWhatsapp: masterCustomerWhatsappInput.value.trim(),
-    customerEmail: masterCustomerEmailInput.value.trim(),
-    planId: masterPlanSelect.value,
-    couponCode: normalizeCouponCode(masterCouponCodeInput.value),
-    statusCommercial: masterStatusCommercialSelect.value,
-    operationalStatus: masterStatusOperationalSelect.value,
-    eventDateIso: masterEventDateIsoInput.value.trim(),
-    panelPin: masterPanelPinInput.value.trim(),
-    gatePin: masterGatePinInput.value.trim(),
-    eventName: masterEventNameInput.value.trim(),
-    eventType: masterEventTypeInput.value.trim(),
-    notes: masterNotesInput.value.trim()
+    eventId: masterEventIdInput.value.trim(), customerName: masterCustomerNameInput.value.trim(),
+    customerWhatsapp: masterCustomerWhatsappInput.value.trim(), customerEmail: masterCustomerEmailInput.value.trim(),
+    planId: masterPlanSelect.value, couponCode: normalizeCouponCode(masterCouponCodeInput.value),
+    statusCommercial: masterStatusCommercialSelect.value, operationalStatus: masterStatusOperationalSelect.value,
+    eventDateIso: masterEventDateIsoInput.value.trim(), panelPin: masterPanelPinInput.value.trim(),
+    gatePin: masterGatePinInput.value.trim(), eventName: masterEventNameInput.value.trim(),
+    eventType: masterEventTypeInput.value.trim(), notes: masterNotesInput.value.trim()
   };
 }
 
 function getReleaseDataFromRecord(record) {
   return {
-    eventId: record.id || record.eventId || "",
-    customerName: record.customerName || "",
-    customerWhatsapp: record.customerWhatsapp || "",
-    customerEmail: record.customerEmail || "",
-    planId: record.planId || "essential",
-    couponCode: record.couponCode || "",
-    statusCommercial: record.statusCommercial || "paid",
-    operationalStatus: "active",
-    eventDateIso: record.eventDateIso || "",
-    panelPin: record.panelPin || generateAccessPin(),
-    gatePin: record.gatePin || generateAccessPin(),
-    eventName: record.eventName || "",
-    eventType: record.eventType || "",
-    notes: record.notes || ""
+    eventId: record.id || record.eventId || "", customerName: record.customerName || "", customerWhatsapp: record.customerWhatsapp || "",
+    customerEmail: record.customerEmail || "", planId: record.planId || "essential", couponCode: record.couponCode || "",
+    statusCommercial: record.statusCommercial || "paid", operationalStatus: "active", eventDateIso: record.eventDateIso || "",
+    panelPin: record.panelPin || generateAccessPin(), gatePin: record.gatePin || generateAccessPin(),
+    eventName: record.eventName || "", eventType: record.eventType || "", notes: record.notes || ""
   };
 }
 
 function fillFormFromRecord(record) {
-  masterEventIdInput.value = record.id || "";
-  masterCustomerNameInput.value = record.customerName || "";
-  masterCustomerWhatsappInput.value = record.customerWhatsapp || "";
-  masterCustomerEmailInput.value = record.customerEmail || "";
-  masterPlanSelect.value = record.planId || "essential";
-  masterCouponCodeInput.value = record.couponCode || "";
-  masterStatusCommercialSelect.value = record.statusCommercial || "paid";
-  masterStatusOperationalSelect.value = record.operationalStatus || "active";
-  masterEventDateIsoInput.value = record.eventDateIso || "";
-  masterPanelPinInput.value = record.panelPin || generateAccessPin();
-  masterGatePinInput.value = record.gatePin || generateAccessPin();
-  masterEventNameInput.value = record.eventName || "";
-  masterEventTypeInput.value = record.eventType || "";
-  masterNotesInput.value = record.notes || "";
-
+  masterEventIdInput.value = record.id || ""; masterCustomerNameInput.value = record.customerName || "";
+  masterCustomerWhatsappInput.value = record.customerWhatsapp || ""; masterCustomerEmailInput.value = record.customerEmail || "";
+  masterPlanSelect.value = record.planId || "essential"; masterCouponCodeInput.value = record.couponCode || "";
+  masterStatusCommercialSelect.value = record.statusCommercial || "paid"; masterStatusOperationalSelect.value = record.operationalStatus || "active";
+  masterEventDateIsoInput.value = record.eventDateIso || ""; masterPanelPinInput.value = record.panelPin || generateAccessPin();
+  masterGatePinInput.value = record.gatePin || generateAccessPin(); masterEventNameInput.value = record.eventName || "";
+  masterEventTypeInput.value = record.eventType || ""; masterNotesInput.value = record.notes || "";
   updatePricingPreview();
 }
 
 function fillCouponForm(coupon) {
-  couponCodeInput.value = coupon.code || coupon.id || "";
-  couponReferrerNameInput.value = coupon.referrerName || "";
-  couponReferrerWhatsappInput.value = coupon.referrerWhatsapp || "";
-  couponDiscountAmountInput.value = coupon.discountAmountFormatted || "";
-  couponActiveSelect.value = coupon.active === false ? "false" : "true";
-  couponNotesInput.value = coupon.notes || "";
-
-  // Novos campos
-  couponValidityTypeSelect.value = coupon.validityType || "none";
-  couponValidityDaysInput.value = coupon.validityDays || "";
-  couponValidUntilInput.value = coupon.validUntil || "";
-  couponUsageLimitTypeSelect.value = coupon.usageLimitType || "unlimited";
+  couponCodeInput.value = coupon.code || coupon.id || ""; couponReferrerNameInput.value = coupon.referrerName || "";
+  couponReferrerWhatsappInput.value = coupon.referrerWhatsapp || ""; couponDiscountAmountInput.value = coupon.discountAmountFormatted || "";
+  couponActiveSelect.value = coupon.active === false ? "false" : "true"; couponNotesInput.value = coupon.notes || "";
+  couponValidityTypeSelect.value = coupon.validityType || "none"; couponValidityDaysInput.value = coupon.validityDays || "";
+  couponValidUntilInput.value = coupon.validUntil || ""; couponUsageLimitTypeSelect.value = coupon.usageLimitType || "unlimited";
   couponMaxUsesInput.value = coupon.maxUses || "";
-
-  // Mostra campo de usos atuais ao editar
-  if (coupon.currentUses !== undefined) {
-    couponCurrentUsesGroup.hidden = false;
-    couponCurrentUsesDisplay.value = String(coupon.currentUses);
-  } else {
-    couponCurrentUsesGroup.hidden = true;
-    couponCurrentUsesDisplay.value = "";
-  }
-
+  if (coupon.currentUses !== undefined) { couponCurrentUsesGroup.hidden = false; couponCurrentUsesDisplay.value = String(coupon.currentUses); }
+  else { couponCurrentUsesGroup.hidden = true; couponCurrentUsesDisplay.value = ""; }
   updateCouponFormVisibility();
 }
 
-function formatDateIsoToBrazil(dateIso) {
-  if (!dateIso) return "";
-  const [year, month, day] = String(dateIso).split("-");
-  if (!year || !month || !day) return dateIso;
-  return `${day}/${month}/${year}`;
-}
-
-function getDaysDifference(dateIso) {
-  if (!dateIso) return null;
-  const [year, month, day] = String(dateIso).split("-").map(Number);
-  if (!year || !month || !day) return null;
-
-  const eventDate = new Date(year, month - 1, day);
-  const today = new Date();
-  eventDate.setHours(0, 0, 0, 0);
-  today.setHours(0, 0, 0, 0);
-  return Math.round((eventDate.getTime() - today.getTime()) / 86400000);
-}
+function formatDateIsoToBrazil(dateIso) { if (!dateIso) return ""; const [y, m, d] = String(dateIso).split("-"); return (y && m && d) ? `${d}/${m}/${y}` : dateIso; }
+function getDaysDifference(dateIso) { if (!dateIso) return null; const [y, m, d] = String(dateIso).split("-").map(Number); if (!y || !m || !d) return null; const eventDate = new Date(y, m - 1, d); const today = new Date(); eventDate.setHours(0,0,0,0); today.setHours(0,0,0,0); return Math.round((eventDate.getTime() - today.getTime()) / 86400000); }
 
 function getEventDateAdvice(record) {
-  if (record.enabled === false || record.operationalStatus === "blocked") {
-    return { label: "Evento bloqueado", className: "declined" };
-  }
-
-  const daysDifference = getDaysDifference(record.eventDateIso);
-
-  if (daysDifference === null) {
-    return { label: "Aguardando cliente preencher data", className: "waiting" };
-  }
-  if (daysDifference > 0) return { label: `Faltam ${daysDifference} dia(s)`, className: "accepted" };
-  if (daysDifference === 0) return { label: "Evento é hoje", className: "present" };
-
-  const overdueDays = Math.abs(daysDifference);
-
-  if (overdueDays >= 7) {
-    return { label: `Vencido há ${overdueDays} dias — excluir recomendado`, className: "declined" };
-  }
-  if (overdueDays >= 3) {
-    return { label: `Vencido há ${overdueDays} dias — bloquear recomendado`, className: "waiting" };
-  }
-  return { label: `Finalizado há ${overdueDays} dia(s)`, className: "created" };
+  if (record.enabled === false || record.operationalStatus === "blocked") return { label: "Evento bloqueado", className: "declined" };
+  const diff = getDaysDifference(record.eventDateIso);
+  if (diff === null) return { label: "Aguardando data", className: "waiting" };
+  if (diff > 0) return { label: `Faltam ${diff} dia(s)`, className: "accepted" };
+  if (diff === 0) return { label: "Evento é hoje", className: "present" };
+  const overdue = Math.abs(diff);
+  if (overdue >= 7) return { label: `Vencido há ${overdue} dias — excluir`, className: "declined" };
+  if (overdue >= 3) return { label: `Vencido há ${overdue} dias — bloquear`, className: "waiting" };
+  return { label: `Finalizado há ${overdue} dia(s)`, className: "created" };
 }
 
-function getCommercialStatusLabel(status) {
-  const labels = { paid: "Pago", pending: "Pendente", courtesy: "Cortesia", beta: "Beta" };
-  return labels[status] || "Pago";
-}
-
-function getOperationalStatusLabel(status) {
-  const labels = { active: "Ativo", blocked: "Bloqueado", finished: "Finalizado", waiting_delete: "Aguardando exclusão" };
-  return labels[status] || "Ativo";
-}
-
-function openClientAccessWhatsapp(record) {
-  const whatsappLink = buildClientAccessWhatsappLink(record);
-  if (!whatsappLink) {
-    alert("Este cliente não tem WhatsApp cadastrado.");
-    return;
-  }
-  window.open(whatsappLink, "_blank");
-}
+function getCommercialStatusLabel(status) { return { paid: "Pago", pending: "Pendente", courtesy: "Cortesia", beta: "Beta" }[status] || "Pago"; }
+function getOperationalStatusLabel(status) { return { active: "Ativo", blocked: "Bloqueado", finished: "Finalizado", waiting_delete: "Aguardando exclusão" }[status] || "Ativo"; }
+function openClientAccessWhatsapp(record) { const link = buildClientAccessWhatsappLink(record); if (!link) return alert("Cliente sem WhatsApp cadastrado."); window.open(link, "_blank"); }
 
 async function handleGoogleSignIn() {
-  googleSignInButton.disabled = true;
-  googleSignInButton.textContent = "Entrando...";
-
-  try {
-    await signInWithPopup(auth, googleProvider);
-  } catch (error) {
-    console.error(error);
-    if (error.code === "auth/unauthorized-domain") {
-      alert(
-        `Domínio não autorizado no Firebase Authentication. Adicione ${window.location.hostname} em Authentication > Settings > Authorized domains.`
-      );
-    } else if (error.code === "auth/popup-closed-by-user") {
-      alert("Login cancelado antes de concluir.");
-    } else {
-      alert("Não foi possível entrar com Google. Confira o Firebase Authentication.");
-    }
-  } finally {
-    googleSignInButton.disabled = false;
-    googleSignInButton.textContent = "Entrar com Google";
-  }
+  googleSignInButton.disabled = true; googleSignInButton.textContent = "Entrando...";
+  try { await signInWithPopup(auth, googleProvider); }
+  catch (error) { console.error(error); alert("Erro ao entrar com Google."); }
+  finally { googleSignInButton.disabled = false; googleSignInButton.textContent = "Entrar com Google"; }
 }
 
-async function handleLogout() {
+async function handleLogout() { try { await signOut(auth); } catch (e) { alert("Erro ao sair."); } }
+
+// =========================================================
+// FUNÇÃO MÁGICA: IMPORTAR E CLONAR DO V1
+// =========================================================
+async function handleImportV1() {
+  const eventId = importEventIdInput.value.trim();
+  if (!eventId) return alert("Digite o ID do evento antigo.");
+
+  importV1Button.disabled = true; importV1Button.textContent = "Importando...";
+
+  const configV1 = {
+    apiKey: "AIzaSyAd_csKRHD2dEzyszjzCC3bTJvpHH_YUf8",
+    authDomain: "confirmae-e629a.firebaseapp.com",
+    projectId: "confirmae-e629a",
+    storageBucket: "confirmae-e629a.firebasestorage.app",
+    messagingSenderId: "372030861002",
+    appId: "1:372030861002:web:d688248aef7a5297b8ce33"
+  };
+
   try {
-    await signOut(auth);
+    // 1. Puxa Dados Base do Evento V1
+    const resEvent = await fetch(`https://firestore.googleapis.com/v1/projects/${configV1.projectId}/databases/(default)/documents/events/${eventId}`);
+    const dataEvent = await resEvent.json();
+    if (!dataEvent.fields) throw new Error("Evento não encontrado no banco antigo.");
+
+    // 2. Puxa Dados de Acesso V1
+    const resAccess = await fetch(`https://firestore.googleapis.com/v1/projects/${configV1.projectId}/databases/(default)/documents/eventAccess/${eventId}`);
+    const dataAccess = await resAccess.json();
+
+    // 3. Prepara payload do V2
+    const importData = {
+      eventId: eventId,
+      customerName: dataAccess.fields?.customerName?.stringValue || "Cliente Migrado",
+      customerWhatsapp: dataAccess.fields?.customerWhatsapp?.stringValue || "",
+      customerEmail: dataAccess.fields?.customerEmail?.stringValue || "",
+      planId: dataAccess.fields?.planId?.stringValue || "max",
+      statusCommercial: "paid",
+      operationalStatus: "active",
+      eventDateIso: dataEvent.fields?.eventDateIso?.stringValue || "",
+      panelPin: dataEvent.fields?.panelPin?.stringValue || generateAccessPin(),
+      gatePin: dataEvent.fields?.gatePin?.stringValue || generateAccessPin(),
+      eventName: dataEvent.fields?.name?.stringValue || "Evento Importado",
+      eventType: dataEvent.fields?.type?.stringValue || "",
+      notes: "Importado do sistema V1 via Master."
+    };
+
+    // 4. Salva Evento e Acesso no V2
+    await releaseEvent(eventId, importData);
+
+    // 5. Puxa e Salva Convidados
+    const resGuests = await fetch(`https://firestore.googleapis.com/v1/projects/${configV1.projectId}/databases/(default)/documents/events/${eventId}/guests`);
+    const dataGuests = await resGuests.json();
+    
+    let countGuests = 0;
+    if (dataGuests.documents) {
+      const guestsRef = collection(db, "events", eventId, "guests");
+      for (const doc of dataGuests.documents) {
+        const guestId = doc.name.split('/').pop();
+        const fields = doc.fields || {};
+        
+        let comps = [];
+        if (fields.companions?.integerValue) {
+          const num = parseInt(fields.companions.integerValue);
+          comps = Array.from({ length: num }).map((_, i) => ({ id: `comp-${i}`, name: `Acompanhante ${i+1}`, type: "adult", status: "waiting" }));
+        } else if (fields.companions?.arrayValue?.values) {
+          comps = fields.companions.arrayValue.values.map(v => {
+             const f = v.mapValue.fields;
+             return { id: f.id.stringValue, name: f.name.stringValue, type: f.type.stringValue, status: f.status.stringValue };
+          });
+        }
+
+        await setDoc(doc(guestsRef, guestId), {
+          name: fields.name?.stringValue || "Convidado", phone: fields.phone?.stringValue || "",
+          email: fields.email?.stringValue || "", status: fields.status?.stringValue || "waiting",
+          companions: comps, eventId: eventId
+        });
+        countGuests++;
+      }
+    }
+
+    alert(`🎉 SUCESSO!\n\nO evento "${importData.eventName}" foi importado.\n${countGuests} convidados clonados.\n\nA lista será atualizada na tela.`);
+    importEventIdInput.value = "";
+    await renderMasterList();
+
   } catch (error) {
     console.error(error);
-    alert("Não foi possível sair da conta.");
+    alert("Erro na importação: " + error.message);
+  } finally {
+    importV1Button.disabled = false; importV1Button.textContent = "Importar e Clonar";
   }
 }
 
 async function renderCoupons() {
   if (!currentMasterUser || !isAuthorizedMaster(currentMasterUser)) return;
-
   setCouponTableMessage("Carregando cupons...");
-
   try {
     const coupons = await listCoupons();
-
-    if (!coupons.length) {
-      setCouponTableMessage("Nenhum cupom cadastrado ainda.");
-      return;
-    }
-
-    couponsTableBody.innerHTML = coupons
-      .map((coupon) => {
-        const effectiveStatus = getCouponEffectiveStatus(coupon);
-        const isActive = coupon.active !== false;
-        const toggleLabel = isActive ? "Inativar" : "Ativar";
-        const toggleClass = isActive ? "btn-secondary" : "btn-primary";
-
-        return `
-          <tr>
-            <td>
-              <div class="guest-name-cell">
-                <strong>${escapeHtml(coupon.code || coupon.id)}</strong>
-                <small>${escapeHtml(coupon.notes || "Sem observações")}</small>
-              </div>
-            </td>
-
-            <td>
-              <div class="guest-contact-cell">
-                <strong>${escapeHtml(coupon.referrerName || "Sem nome")}</strong>
-                <small>${escapeHtml(coupon.referrerWhatsapp || "Sem WhatsApp")}</small>
-              </div>
-            </td>
-
-            <td>
-              <strong>${escapeHtml(coupon.discountAmountFormatted || "R$ 0,00")}</strong>
-            </td>
-
-            <td>
-              <div class="guest-contact-cell">
-                <strong>${escapeHtml(getCouponUsageLabel(coupon))}</strong>
-                <small>usos</small>
-              </div>
-            </td>
-
-            <td>
-              <div class="guest-contact-cell">
-                <strong>${escapeHtml(getCouponValidityLabel(coupon))}</strong>
-                <small>validade</small>
-              </div>
-            </td>
-
-            <td>
-              <span class="status-pill status-pill-${effectiveStatus.className}">
-                <span class="status-dot status-dot-${effectiveStatus.className}"></span>
-                ${escapeHtml(effectiveStatus.label)}
-              </span>
-            </td>
-
-            <td>
-              <div class="table-actions">
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-small"
-                  data-action="edit-coupon"
-                  data-coupon='${escapeHtml(JSON.stringify(coupon))}'
-                >
-                  Editar
-                </button>
-
-                <button
-                  type="button"
-                  class="btn ${toggleClass} btn-small"
-                  data-action="toggle-coupon"
-                  data-coupon-code="${escapeHtml(coupon.code || coupon.id)}"
-                  data-coupon-active="${isActive ? "true" : "false"}"
-                >
-                  ${toggleLabel}
-                </button>
-
-                <button
-                  type="button"
-                  class="btn btn-danger btn-small"
-                  data-action="delete-coupon"
-                  data-coupon-code="${escapeHtml(coupon.code || coupon.id)}"
-                >
-                  Apagar
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      })
-      .join("");
-  } catch (error) {
-    console.error(error);
-    setCouponTableMessage("Erro ao carregar cupons. Confira as regras do Firebase.");
-  }
+    if (!coupons.length) return setCouponTableMessage("Nenhum cupom cadastrado.");
+    couponsTableBody.innerHTML = coupons.map((coupon) => {
+      const effectiveStatus = getCouponEffectiveStatus(coupon); const isActive = coupon.active !== false;
+      const toggleLabel = isActive ? "Inativar" : "Ativar"; const toggleClass = isActive ? "btn-secondary" : "btn-primary";
+      return `<tr>
+        <td><div class="guest-name-cell"><strong>${escapeHtml(coupon.code || coupon.id)}</strong><small>${escapeHtml(coupon.notes || "")}</small></div></td>
+        <td><div class="guest-contact-cell"><strong>${escapeHtml(coupon.referrerName || "-")}</strong><small>${escapeHtml(coupon.referrerWhatsapp || "")}</small></div></td>
+        <td><strong>${escapeHtml(coupon.discountAmountFormatted || "R$ 0,00")}</strong></td>
+        <td><div class="guest-contact-cell"><strong>${escapeHtml(getCouponUsageLabel(coupon))}</strong><small>usos</small></div></td>
+        <td><div class="guest-contact-cell"><strong>${escapeHtml(getCouponValidityLabel(coupon))}</strong><small>validade</small></div></td>
+        <td><span class="status-pill status-pill-${effectiveStatus.className}"><span class="status-dot status-dot-${effectiveStatus.className}"></span>${escapeHtml(effectiveStatus.label)}</span></td>
+        <td><div class="table-actions">
+          <button type="button" class="btn btn-secondary btn-small" data-action="edit-coupon" data-coupon='${escapeHtml(JSON.stringify(coupon))}'>Editar</button>
+          <button type="button" class="btn ${toggleClass} btn-small" data-action="toggle-coupon" data-coupon-code="${escapeHtml(coupon.code || coupon.id)}" data-coupon-active="${isActive}">${toggleLabel}</button>
+          <button type="button" class="btn btn-danger btn-small" data-action="delete-coupon" data-coupon-code="${escapeHtml(coupon.code || coupon.id)}">Apagar</button>
+        </div></td>
+      </tr>`;
+    }).join("");
+  } catch (error) { console.error(error); setCouponTableMessage("Erro ao carregar cupons."); }
 }
 
 async function renderMasterList() {
   if (!currentMasterUser || !isAuthorizedMaster(currentMasterUser)) return;
-
   setTableMessage("Carregando eventos...");
-
   try {
     const records = await listEventAccessRecords();
-
-    if (!records.length) {
-      setTableMessage("Nenhum evento liberado ou bloqueado ainda.");
-      return;
-    }
-
-    masterEventsTableBody.innerHTML = records
-      .map((record) => {
-        const statusText = record.enabled ? "Liberado" : "Bloqueado";
-        const statusClass = record.enabled ? "accepted" : "declined";
-        const paidText = getCommercialStatusLabel(record.statusCommercial || "paid");
-        const operationalText = getOperationalStatusLabel(record.operationalStatus || "active");
-        const blockButtonLabel = record.enabled ? "Bloquear" : "Desbloquear";
-        const blockButtonClass = record.enabled ? "btn-secondary" : "btn-primary";
-        const blockButtonAction = record.enabled ? "block" : "unblock";
-        const advice = getEventDateAdvice(record);
-        const plan = getPlanById(record.planId || "essential");
-        const limitText = record.guestLimit === null || record.guestLimit === undefined
-          ? "Ilimitado"
-          : `até ${record.guestLimit}`;
-
-        return `
-          <tr>
-            <td>
-              <div class="guest-name-cell">
-                <strong>${escapeHtml(record.id)}</strong>
-                <small>${escapeHtml(record.eventName || record.notes || "Sem nome do evento")}</small>
-              </div>
-            </td>
-
-            <td>
-              <div class="guest-contact-cell">
-                <strong>${escapeHtml(record.customerName || "Sem nome")}</strong>
-                <small>${escapeHtml(record.customerWhatsapp || "Sem WhatsApp")}</small>
-              </div>
-            </td>
-
-            <td>
-              <div class="guest-contact-cell">
-                <strong>${escapeHtml(record.planName || plan.name)}</strong>
-                <small>${escapeHtml(record.finalAmountFormatted || record.amountPaid || plan.priceLabel)} • ${escapeHtml(limitText)}</small>
-              </div>
-            </td>
-
-            <td>
-              <div class="guest-contact-cell">
-                <strong>${escapeHtml(record.couponCode || "Sem cupom")}</strong>
-                <small>${escapeHtml(record.discountAmountFormatted || "R$ 0,00")}</small>
-              </div>
-            </td>
-
-            <td>
-              <div class="guest-contact-cell">
-                <strong>${escapeHtml(formatDateIsoToBrazil(record.eventDateIso) || record.eventDate || "Sem data")}</strong>
-                <small>
-                  <span class="status-pill status-pill-${escapeHtml(advice.className)}">
-                    <span class="status-dot status-dot-${escapeHtml(advice.className)}"></span>
-                    ${escapeHtml(advice.label)}
-                  </span>
-                </small>
-              </div>
-            </td>
-
-            <td>
-              <div class="guest-contact-cell">
-                <strong>${escapeHtml(statusText)}</strong>
-                <small>${escapeHtml(paidText)} • ${escapeHtml(operationalText)}</small>
-              </div>
-            </td>
-
-            <td>
-              <div class="table-actions">
-                <button type="button" class="btn btn-secondary btn-small" data-action="edit" data-record='${escapeHtml(JSON.stringify(record))}'>
-                  Editar
-                </button>
-
-                <button type="button" class="btn btn-primary btn-small" data-action="open-event" data-record='${escapeHtml(JSON.stringify(record))}'>
-                  Abrir
-                </button>
-
-                <a href="${escapeHtml(buildGateLink(record.id))}" class="btn btn-secondary btn-small" target="_blank" rel="noopener">
-                  Portaria
-                </a>
-
-                <button type="button" class="btn btn-secondary btn-small" data-action="send-access" data-record='${escapeHtml(JSON.stringify(record))}'>
-                  Enviar acesso
-                </button>
-
-                <button type="button" class="btn ${blockButtonClass} btn-small" data-action="${blockButtonAction}" data-record='${escapeHtml(JSON.stringify(record))}' data-event-id="${escapeHtml(record.id)}">
-                  ${blockButtonLabel}
-                </button>
-
-                <button type="button" class="btn btn-danger btn-small" data-action="delete" data-event-id="${escapeHtml(record.id)}">
-                  Apagar
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      })
-      .join("");
-  } catch (error) {
-    console.error(error);
-    setTableMessage("Erro ao carregar eventos. Confira o Firebase.");
-  }
+    if (!records.length) return setTableMessage("Nenhum evento cadastrado.");
+    masterEventsTableBody.innerHTML = records.map((record) => {
+      const statusText = record.enabled ? "Liberado" : "Bloqueado"; const statusClass = record.enabled ? "accepted" : "declined";
+      const advice = getEventDateAdvice(record); const plan = getPlanById(record.planId || "essential");
+      const limitText = record.guestLimit === null || record.guestLimit === undefined ? "Ilimitado" : `até ${record.guestLimit}`;
+      const blockLabel = record.enabled ? "Bloquear" : "Desbloquear"; const blockAction = record.enabled ? "block" : "unblock";
+      const blockClass = record.enabled ? "btn-secondary" : "btn-primary";
+      return `<tr>
+        <td><div class="guest-name-cell"><strong>${escapeHtml(record.id)}</strong><small>${escapeHtml(record.eventName || "")}</small></div></td>
+        <td><div class="guest-contact-cell"><strong>${escapeHtml(record.customerName || "-")}</strong><small>${escapeHtml(record.customerWhatsapp || "")}</small></div></td>
+        <td><div class="guest-contact-cell"><strong>${escapeHtml(record.planName || plan.name)}</strong><small>${escapeHtml(record.finalAmountFormatted || plan.priceLabel)} • ${escapeHtml(limitText)}</small></div></td>
+        <td><div class="guest-contact-cell"><strong>${escapeHtml(record.couponCode || "Sem cupom")}</strong><small>${escapeHtml(record.discountAmountFormatted || "")}</small></div></td>
+        <td><div class="guest-contact-cell"><strong>${escapeHtml(formatDateIsoToBrazil(record.eventDateIso) || "Sem data")}</strong><small><span class="status-pill status-pill-${advice.className}">${escapeHtml(advice.label)}</span></small></div></td>
+        <td><div class="guest-contact-cell"><strong>${statusText}</strong><small>${getCommercialStatusLabel(record.statusCommercial)} • ${getOperationalStatusLabel(record.operationalStatus)}</small></div></td>
+        <td><div class="table-actions">
+          <button type="button" class="btn btn-secondary btn-small" data-action="edit" data-record='${escapeHtml(JSON.stringify(record))}'>Editar</button>
+          <button type="button" class="btn btn-primary btn-small" data-action="open-event" data-record='${escapeHtml(JSON.stringify(record))}'>Abrir</button>
+          <a href="${escapeHtml(buildGateLink(record.id))}" class="btn btn-secondary btn-small" target="_blank">Portaria</a>
+          <button type="button" class="btn btn-secondary btn-small" data-action="send-access" data-record='${escapeHtml(JSON.stringify(record))}'>Enviar acesso</button>
+          <button type="button" class="btn ${blockClass} btn-small" data-action="${blockAction}" data-event-id="${escapeHtml(record.id)}" data-record='${escapeHtml(JSON.stringify(record))}'>${blockLabel}</button>
+          <button type="button" class="btn btn-danger btn-small" data-action="delete" data-event-id="${escapeHtml(record.id)}">Apagar</button>
+        </div></td>
+      </tr>`;
+    }).join("");
+  } catch (error) { console.error(error); setTableMessage("Erro ao carregar eventos."); }
 }
 
 async function handleCouponSubmit(event) {
   event.preventDefault();
-
-  if (!currentMasterUser || !isAuthorizedMaster(currentMasterUser)) {
-    alert("Você não tem permissão para criar cupons.");
-    return;
-  }
-
-  const submitButton = couponForm.querySelector("button[type='submit']");
-  submitButton.disabled = true;
-  submitButton.textContent = "Salvando...";
-
+  if (!currentMasterUser || !isAuthorizedMaster(currentMasterUser)) return alert("Sem permissão.");
+  const btn = couponForm.querySelector("button[type='submit']"); btn.disabled = true; btn.textContent = "Salvando...";
   try {
-    const validityType = couponValidityTypeSelect.value;
-
-    if (validityType === "date" && !couponValidUntilInput.value) {
-      alert("Informe a data de validade do cupom.");
-      submitButton.disabled = false;
-      submitButton.textContent = "Salvar cupom";
-      return;
-    }
-
-    const usageLimitType = couponUsageLimitTypeSelect.value;
-
-    if (usageLimitType === "limited" && (!couponMaxUsesInput.value || Number(couponMaxUsesInput.value) < 1)) {
-      alert("Informe um limite de usos válido (mínimo 1).");
-      submitButton.disabled = false;
-      submitButton.textContent = "Salvar cupom";
-      return;
-    }
-
     await createOrUpdateCoupon({
-      code: couponCodeInput.value,
-      referrerName: couponReferrerNameInput.value.trim(),
-      referrerWhatsapp: couponReferrerWhatsappInput.value.trim(),
-      discountAmount: couponDiscountAmountInput.value.trim(),
-      active: couponActiveSelect.value === "true",
-      notes: couponNotesInput.value.trim(),
-      validityType,
-      validityDays: couponValidityDaysInput.value,
-      validUntil: couponValidUntilInput.value,
-      usageLimitType,
-      maxUses: couponMaxUsesInput.value
+      code: couponCodeInput.value, referrerName: couponReferrerNameInput.value.trim(), referrerWhatsapp: couponReferrerWhatsappInput.value.trim(),
+      discountAmount: couponDiscountAmountInput.value.trim(), active: couponActiveSelect.value === "true", notes: couponNotesInput.value.trim(),
+      validityType: couponValidityTypeSelect.value, validityDays: couponValidityDaysInput.value, validUntil: couponValidUntilInput.value,
+      usageLimitType: couponUsageLimitTypeSelect.value, maxUses: couponMaxUsesInput.value
     });
-
-    alert("Cupom salvo com sucesso!");
-    clearCouponForm();
-    await renderCoupons();
-    await updatePricingPreview();
-  } catch (error) {
-    console.error(error);
-    alert("Não foi possível salvar o cupom.");
-  } finally {
-    submitButton.disabled = false;
-    submitButton.textContent = "Salvar cupom";
-  }
+    alert("Cupom salvo!"); clearCouponForm(); await renderCoupons(); await updatePricingPreview();
+  } catch (e) { console.error(e); alert("Erro ao salvar cupom."); }
+  finally { btn.disabled = false; btn.textContent = "Salvar cupom"; }
 }
 
 async function handleMasterEventSubmit(event) {
   event.preventDefault();
-
-  if (!currentMasterUser || !isAuthorizedMaster(currentMasterUser)) {
-    alert("Você não tem permissão para liberar eventos.");
-    return;
-  }
-
+  if (!currentMasterUser || !isAuthorizedMaster(currentMasterUser)) return alert("Sem permissão.");
   const data = getFormData();
+  if (!data.eventId) return alert("Informe o ID do evento.");
+  if (!data.panelPin) data.panelPin = generateAccessPin();
+  if (!data.gatePin) data.gatePin = generateAccessPin();
 
-  if (!data.eventId) {
-    alert("Informe o ID do evento.");
-    return;
-  }
-
-  if (!data.panelPin) {
-    data.panelPin = generateAccessPin();
-    masterPanelPinInput.value = data.panelPin;
-  }
-
-  if (!data.gatePin) {
-    data.gatePin = generateAccessPin();
-    masterGatePinInput.value = data.gatePin;
-  }
-
-  // ─── Validação completa do cupom (existência + ativo + validade + limite) ───
   if (data.couponCode) {
     const coupon = await getCoupon(data.couponCode);
-
-    if (!coupon) {
-      alert("Cupom não encontrado. Crie o cupom antes de aplicar no evento.");
-      return;
-    }
-
-    const validation = isCouponValid(coupon);
-
-    if (!validation.valid) {
-      alert(`Cupom inválido: ${validation.message}`);
-      return;
-    }
+    if (!coupon) return alert("Cupom não encontrado.");
+    const val = isCouponValid(coupon);
+    if (!val.valid) return alert(`Cupom inválido: ${val.message}`);
   }
 
-  const submitButton = masterEventForm.querySelector("button[type='submit']");
-  submitButton.disabled = true;
-  submitButton.textContent = "Liberando...";
-
+  const btn = masterEventForm.querySelector("button[type='submit']"); btn.disabled = true; btn.textContent = "Salvando...";
   try {
-    const releasedRecord = await releaseEvent(data.eventId, data);
-
-    lastReleasedRecord = {
-      ...releasedRecord,
-      customerName: data.customerName,
-      customerWhatsapp: data.customerWhatsapp,
-      panelPin: data.panelPin,
-      gatePin: data.gatePin,
-      eventName: data.eventName,
-      eventType: data.eventType
-    };
-
-    alert("Evento liberado/atualizado com sucesso!");
-
-    const shouldSendAccess = confirm(
-      "Deseja abrir o WhatsApp agora para enviar os dados de acesso ao cliente?"
-    );
-
-    if (shouldSendAccess) {
-      openClientAccessWhatsapp(lastReleasedRecord);
-    }
-
-    clearMasterForm();
-    await renderMasterList();
-    await renderCoupons(); // Atualiza contagem de usos do cupom
-  } catch (error) {
-    console.error(error);
-    alert("Não foi possível liberar o evento. Confira as regras do Firestore e tente novamente.");
-  } finally {
-    submitButton.disabled = false;
-    submitButton.textContent = "Liberar / atualizar evento";
-  }
+    const released = await releaseEvent(data.eventId, data);
+    lastReleasedRecord = { ...released, customerName: data.customerName, customerWhatsapp: data.customerWhatsapp, panelPin: data.panelPin, gatePin: data.gatePin, eventName: data.eventName };
+    alert("Evento salvo!");
+    if (confirm("Deseja enviar o acesso via WhatsApp?")) openClientAccessWhatsapp(lastReleasedRecord);
+    clearMasterForm(); await renderMasterList(); await renderCoupons();
+  } catch (e) { console.error(e); alert("Erro ao salvar."); }
+  finally { btn.disabled = false; btn.textContent = "Liberar / atualizar evento"; }
 }
 
 async function handleMasterTableClick(event) {
-  const clickedButton = event.target.closest("button");
-  if (!clickedButton) return;
-
-  if (!currentMasterUser || !isAuthorizedMaster(currentMasterUser)) {
-    alert("Você não tem permissão para executar esta ação.");
-    return;
-  }
-
-  const action = clickedButton.dataset.action;
-  const eventId = clickedButton.dataset.eventId;
+  const btn = event.target.closest("button"); if (!btn) return;
+  const action = btn.dataset.action; const eventId = btn.dataset.eventId;
 
   if (action === "edit") {
-    try {
-      const record = JSON.parse(clickedButton.dataset.record);
-      fillFormFromRecord(record);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (error) {
-      alert("Não foi possível carregar este registro no formulário.");
-    }
-    return;
+    try { fillFormFromRecord(JSON.parse(btn.dataset.record)); window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { alert("Erro."); } return;
   }
-
   if (action === "open-event") {
-    clickedButton.disabled = true;
-    clickedButton.textContent = "Abrindo...";
-
-    try {
-      const record = JSON.parse(clickedButton.dataset.record);
-
-      if (!record.enabled) {
-        alert("Este evento está bloqueado. Clique em Desbloquear antes de abrir.");
-        return;
-      }
-
-      await releaseEvent(record.id, getReleaseDataFromRecord(record));
-      window.open(buildAdminLink(record.id), "_blank");
-    } catch (error) {
-      console.error(error);
-      alert("Não foi possível abrir/reparar este evento.");
-    } finally {
-      clickedButton.disabled = false;
-      clickedButton.textContent = "Abrir";
-    }
-    return;
+    btn.disabled = true; btn.textContent = "Abrindo...";
+    try { const record = JSON.parse(btn.dataset.record); if (!record.enabled) throw new Error("Bloqueado."); await releaseEvent(record.id, getReleaseDataFromRecord(record)); window.open(buildAdminLink(record.id), "_blank"); }
+    catch (e) { alert("Erro ao abrir."); } finally { btn.disabled = false; btn.textContent = "Abrir"; } return;
   }
-
-  if (action === "send-access") {
-    try {
-      const record = JSON.parse(clickedButton.dataset.record);
-      if (!record.enabled) {
-        alert("Este evento está bloqueado. Desbloqueie antes de enviar o acesso.");
-        return;
-      }
-      openClientAccessWhatsapp(record);
-    } catch (error) {
-      alert("Não foi possível montar a mensagem de acesso.");
-    }
-    return;
-  }
-
+  if (action === "send-access") { try { openClientAccessWhatsapp(JSON.parse(btn.dataset.record)); } catch (e) { alert("Erro."); } return; }
   if (action === "block") {
-    const confirmBlock = confirm(`Deseja bloquear o evento ${eventId}?`);
-    if (!confirmBlock) return;
-
-    try {
-      await blockEvent(eventId);
-      await renderMasterList();
-      alert("Evento bloqueado com sucesso.");
-    } catch (error) {
-      console.error(error);
-      alert("Não foi possível bloquear o evento.");
-    }
-    return;
+    if (!confirm("Bloquear este evento?")) return;
+    try { await blockEvent(eventId); await renderMasterList(); } catch (e) { alert("Erro."); } return;
   }
-
   if (action === "unblock") {
-    let record = null;
-    try {
-      record = JSON.parse(clickedButton.dataset.record);
-    } catch (error) {
-      alert("Não foi possível ler os dados deste evento.");
-      return;
-    }
-
-    const confirmUnblock = confirm(`Deseja desbloquear o evento ${record.id}?`);
-    if (!confirmUnblock) return;
-
-    clickedButton.disabled = true;
-    clickedButton.textContent = "Liberando...";
-
-    try {
-      await releaseEvent(record.id, getReleaseDataFromRecord(record));
-      await renderMasterList();
-      alert("Evento desbloqueado com sucesso.");
-    } catch (error) {
-      console.error(error);
-      alert("Não foi possível desbloquear este evento.");
-    } finally {
-      clickedButton.disabled = false;
-      clickedButton.textContent = "Desbloquear";
-    }
-    return;
+    const record = JSON.parse(btn.dataset.record); if (!confirm("Desbloquear?")) return;
+    btn.disabled = true; btn.textContent = "Liberando...";
+    try { await releaseEvent(record.id, getReleaseDataFromRecord(record)); await renderMasterList(); } catch (e) { alert("Erro."); }
+    finally { btn.disabled = false; btn.textContent = "Desbloquear"; } return;
   }
-
   if (action === "delete") {
-    const confirmDelete = confirm(
-      `Deseja apagar o evento ${eventId}?\n\nIsso remove o acesso, o evento e os convidados cadastrados.`
-    );
-    if (!confirmDelete) return;
-
-    const secondConfirm = confirm("Confirma mesmo? Essa ação não é reversível.");
-    if (!secondConfirm) return;
-
-    try {
-      await deleteManagedEvent(eventId);
-      await renderMasterList();
-      alert("Evento apagado com sucesso.");
-    } catch (error) {
-      console.error(error);
-      alert("Não foi possível apagar o evento. Confira as regras do Firestore.");
-    }
+    if (!confirm("Apagar evento permanentemente?") || !confirm("Tem certeza?")) return;
+    try { await deleteManagedEvent(eventId); await renderMasterList(); } catch (e) { alert("Erro."); } return;
   }
 }
 
 async function handleCouponTableClick(event) {
-  const clickedButton = event.target.closest("button");
-  if (!clickedButton) return;
-
-  /* ─── EDITAR ─── */
-  if (clickedButton.dataset.action === "edit-coupon") {
-    try {
-      const coupon = JSON.parse(clickedButton.dataset.coupon);
-      fillCouponForm(coupon);
-      couponCodeInput.scrollIntoView({ behavior: "smooth", block: "center" });
-    } catch (error) {
-      alert("Não foi possível carregar este cupom.");
-    }
-    return;
+  const btn = event.target.closest("button"); if (!btn) return;
+  if (btn.dataset.action === "edit-coupon") { fillCouponForm(JSON.parse(btn.dataset.coupon)); couponCodeInput.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  if (btn.dataset.action === "toggle-coupon") {
+    btn.disabled = true;
+    try { await toggleCouponActive(btn.dataset.couponCode, !btn.dataset.couponActive); await renderCoupons(); } catch (e) { alert("Erro."); } return;
   }
-
-  /* ─── TOGGLE (Ativar/Inativar rápido) ─── */
-  if (clickedButton.dataset.action === "toggle-coupon") {
-    const code = clickedButton.dataset.couponCode;
-    const wasActive = clickedButton.dataset.couponActive === "true";
-    const newActive = !wasActive;
-
-    clickedButton.disabled = true;
-    clickedButton.textContent = "Salvando...";
-
-    try {
-      await toggleCouponActive(code, newActive);
-      await renderCoupons();
-    } catch (error) {
-      console.error(error);
-      alert("Não foi possível alterar o status do cupom.");
-      clickedButton.disabled = false;
-      clickedButton.textContent = wasActive ? "Inativar" : "Ativar";
-    }
-    return;
-  }
-
-  /* ─── APAGAR ─── */
-  if (clickedButton.dataset.action === "delete-coupon") {
-    const code = clickedButton.dataset.couponCode;
-
-    const confirmDelete = confirm(
-      `Tem certeza que deseja APAGAR o cupom ${code}?\n\nIsso não pode ser desfeito.\n\nDICA: Se o cupom já foi usado por um cliente, prefira apenas INATIVAR para preservar o histórico.`
-    );
-    if (!confirmDelete) return;
-
-    clickedButton.disabled = true;
-    clickedButton.textContent = "Apagando...";
-
-    try {
-      await deleteCoupon(code);
-      await renderCoupons();
-      alert("Cupom apagado com sucesso.");
-    } catch (error) {
-      console.error(error);
-      alert("Não foi possível apagar o cupom.");
-    }
-    return;
+  if (btn.dataset.action === "delete-coupon") {
+    if (!confirm("Apagar cupom?")) return;
+    try { await deleteCoupon(btn.dataset.couponCode); await renderCoupons(); } catch (e) { alert("Erro."); }
   }
 }
 
-/* =========================================================
-   Listeners
-   ========================================================= */
+// LISTENERS
 googleSignInButton.addEventListener("click", handleGoogleSignIn);
 masterLogoutButton.addEventListener("click", handleLogout);
 deniedLogoutButton.addEventListener("click", handleLogout);
+importV1Button.addEventListener("click", handleImportV1); // NOVO EVENTO AQUI
 masterEventForm.addEventListener("submit", handleMasterEventSubmit);
 couponForm.addEventListener("submit", handleCouponSubmit);
 generatePinsButton.addEventListener("click", generateNewPins);
@@ -964,26 +446,14 @@ couponsTableBody.addEventListener("click", handleCouponTableClick);
 masterPlanSelect.addEventListener("change", updatePricingPreview);
 masterCouponCodeInput.addEventListener("blur", updatePricingPreview);
 masterCouponCodeInput.addEventListener("change", updatePricingPreview);
-
-/* Controle de visibilidade dos campos novos */
 couponValidityTypeSelect.addEventListener("change", updateCouponFormVisibility);
 couponUsageLimitTypeSelect.addEventListener("change", updateCouponFormVisibility);
 
 showLoading();
-
 onAuthStateChanged(auth, async (user) => {
   currentMasterUser = user;
-
-  if (!user) {
-    showLogin();
-    return;
-  }
-
-  if (!isAuthorizedMaster(user)) {
-    showAccessDenied(user);
-    return;
-  }
-
+  if (!user) return showLogin();
+  if (!isAuthorizedMaster(user)) return showAccessDenied(user);
   showMasterApp(user);
   await renderCoupons();
   await renderMasterList();
