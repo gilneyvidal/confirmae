@@ -1,7 +1,6 @@
 /* =========================================================
    Confirmaê v2 · Camada de fluidez + foto de fundo GLOBAL
-   =========================================================
-   v8: Estilos para textareas e ajustes de inputs mobile.
+   v9: Correção de performance do background no mobile.
    ========================================================= */
 
 body {
@@ -33,7 +32,9 @@ body::before {
 }
 
 @media (max-width: 900px) {
+  /* CORREÇÃO: fixed causava lentidão no mobile */
   body::before {
+    background-attachment: scroll;
     background-position: center 30%;
     background-image:
       radial-gradient(circle at top left, rgba(33, 189, 193, 0.10), transparent 45%),
@@ -109,9 +110,7 @@ select {
 }
 textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
 
-.modal-overlay {
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity 0.28s ease;
-}
+.modal-overlay { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity 0.28s ease; }
 .modal-card { animation: v2ModalSlideUp 0.34s cubic-bezier(0.4, 0, 0.2, 1) both; }
 @keyframes v2ModalSlideUp { from { opacity: 0; transform: translateY(32px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
