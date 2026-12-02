@@ -8,359 +8,116 @@
   <meta name="apple-mobile-web-app-title" content="Confirmaê" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
   <title>Painel Master | Confirmaê</title>
-
-  <meta
-    name="description"
-    content="Painel master interno do Confirmaê para liberar, bloquear e gerenciar eventos."
-  />
-
   <link rel="icon" type="image/png" href="assets/img/confirmae-icon.png" />
   <link rel="apple-touch-icon" href="assets/img/confirmae-icon.png" />
-  
   <link rel="stylesheet" href="assets/css/style.css" />
   <link rel="stylesheet" href="assets/css/style-v2.css" />
 </head>
-
 <body class="page-admin">
   <header class="site-header">
     <div class="container header-content">
-      <a href="index.html" class="brand" aria-label="Página inicial do Confirmaê">
-        <span class="brand-icon">✓</span>
-        <span class="brand-text">Confirmaê Master</span>
-      </a>
-
-      <nav class="main-nav" aria-label="Menu principal">
-        <a href="index.html">Home</a>
-        <a href="admin.html">Painel evento</a>
-        <a href="portaria.html">Portaria</a>
-      </nav>
+      <a href="index.html" class="brand"><span class="brand-icon">✓</span><span class="brand-text">Confirmaê Master</span></a>
+      <nav class="main-nav"><a href="index.html">Home</a><a href="admin.html">Painel evento</a><a href="portaria.html">Portaria</a></nav>
     </div>
   </header>
 
   <main class="dashboard-main">
     <section class="container dashboard-header">
-      <div>
-        <span class="eyebrow">Painel interno</span>
-        <h1>Gestão master</h1>
-        <p>
-          Libere eventos pagos, gerencie planos, cupons, status comerciais e controle de vencimento.
-        </p>
-      </div>
+      <div><span class="eyebrow">Painel interno</span><h1>Gestão master</h1><p>Libere eventos pagos, gerencie planos, cupons, status comerciais e controle de vencimento.</p></div>
     </section>
 
     <section class="container" id="masterLoadingSection">
-      <article class="panel-card">
-        <div class="panel-heading">
-          <div>
-            <span class="eyebrow">Verificando acesso</span>
-            <h2>Carregando autenticação...</h2>
-          </div>
-        </div>
-        <p>Aguarde enquanto verificamos se existe uma conta Google conectada.</p>
-      </article>
+      <article class="panel-card"><div class="panel-heading"><div><span class="eyebrow">Verificando acesso</span><h2>Carregando autenticação...</h2></div></div><p>Aguarde enquanto verificamos se existe uma conta Google conectada.</p></article>
     </section>
 
     <section class="container" id="masterLoginSection" hidden>
-      <article class="panel-card">
-        <div class="panel-heading">
-          <div>
-            <span class="eyebrow">Acesso restrito</span>
-            <h2>Entrar no painel master</h2>
-          </div>
-        </div>
-        <p>Entre com a conta Google autorizada para acessar a gestão interna do Confirmaê.</p>
-        <div class="hero-actions">
-          <button type="button" class="btn btn-primary" id="googleSignInButton">Entrar com Google</button>
-        </div>
-      </article>
+      <article class="panel-card"><div class="panel-heading"><div><span class="eyebrow">Acesso restrito</span><h2>Entrar no painel master</h2></div></div><p>Entre com a conta Google autorizada.</p><div class="hero-actions"><button type="button" class="btn btn-primary" id="googleSignInButton">Entrar com Google</button></div></article>
     </section>
 
     <section class="container" id="masterDeniedSection" hidden>
-      <article class="panel-card">
-        <div class="panel-heading">
-          <div>
-            <span class="eyebrow">Acesso negado</span>
-            <h2>Este e-mail não está autorizado</h2>
-          </div>
-        </div>
-        <p>Você entrou com uma conta Google que não tem permissão para acessar o painel master.</p>
-        <div class="admin-help-box">
-          <strong>E-mail conectado</strong>
-          <p id="deniedEmailText">--</p>
-        </div>
-        <div class="hero-actions">
-          <button type="button" class="btn btn-secondary" id="deniedLogoutButton">Sair e tentar outra conta</button>
-        </div>
-      </article>
+      <article class="panel-card"><div class="panel-heading"><div><span class="eyebrow">Acesso negado</span><h2>Este e-mail não está autorizado</h2></div></div><div class="admin-help-box"><strong>E-mail conectado</strong><p id="deniedEmailText">--</p></div><div class="hero-actions"><button type="button" class="btn btn-secondary" id="deniedLogoutButton">Sair</button></div></article>
     </section>
 
     <section class="container" id="masterAppSection" hidden>
+      
+      <!-- INÍCIO DA IMPORTAÇÃO V1 -->
+      <article class="panel-card" style="margin-bottom: 24px; border: 1px dashed var(--color-primary); background: rgba(33,189,193,0.05);">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow" style="color: var(--color-primary);">Migração de Sistema</span>
+            <h2>Importar Evento Antigo (V1)</h2>
+          </div>
+        </div>
+        <p class="small-note" style="margin-bottom: 16px;">Puxe todos os dados e convidados de um evento do sistema antigo para o novo. O evento será criado com o mesmo ID e os convidados clonados.</p>
+        <div class="form-group">
+          <input type="text" id="importEventIdInput" placeholder="Digite o ID do evento antigo (ex: cinquentei-dance-club)" />
+        </div>
+        <button type="button" class="btn btn-primary" id="importV1Button" style="margin-top: 12px;">Importar e Clonar</button>
+      </article>
+      <!-- FIM DA IMPORTAÇÃO V1 -->
+
       <article class="panel-card">
-        <div class="panel-heading">
-          <div>
-            <span class="eyebrow">Liberar cliente</span>
-            <h2>Criar ou atualizar evento</h2>
-          </div>
-          <button type="button" class="btn btn-secondary" id="masterLogoutButton">Sair</button>
-        </div>
-
-        <div class="admin-help-box">
-          <strong>Administrador conectado</strong>
-          <p>
-            <span id="masterUserName">Administrador</span><br />
-            <span id="masterUserEmail">--</span>
-          </p>
-        </div>
-
+        <div class="panel-heading"><div><span class="eyebrow">Liberar cliente</span><h2>Criar ou atualizar evento</h2></div><button type="button" class="btn btn-secondary" id="masterLogoutButton">Sair</button></div>
+        <div class="admin-help-box"><strong>Administrador conectado</strong><p><span id="masterUserName">Administrador</span><br /><span id="masterUserEmail">--</span></p></div>
         <form class="guest-form" id="masterEventForm">
-          <div class="form-group">
-            <label for="masterEventIdInput">ID do evento</label>
-            <input type="text" id="masterEventIdInput" placeholder="Ex: aniversario-maria-2026" required />
-          </div>
-          <div class="form-group">
-            <label for="masterCustomerNameInput">Nome do cliente</label>
-            <input type="text" id="masterCustomerNameInput" placeholder="Ex: Maria Oliveira" />
-          </div>
-          <div class="form-group">
-            <label for="masterCustomerWhatsappInput">WhatsApp do cliente</label>
-            <input type="text" id="masterCustomerWhatsappInput" placeholder="Ex: 11999999999" />
-          </div>
-          <div class="form-group">
-            <label for="masterCustomerEmailInput">E-mail do cliente</label>
-            <input type="email" id="masterCustomerEmailInput" placeholder="Ex: cliente@email.com" />
-          </div>
-          <div class="form-group">
-            <label for="masterPlanSelect">Plano contratado</label>
-            <select id="masterPlanSelect" required>
-              <option value="essential">Confirmaê Essencial - R$ 29,90 - Até 30 convidados</option>
-              <option value="pro">Confirmaê Pro - R$ 49,90 - Até 60 convidados</option>
-              <option value="max">Confirmaê Max - R$ 89,99 - Convidados ilimitados</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="masterCouponCodeInput">Cupom aplicado</label>
-            <input type="text" id="masterCouponCodeInput" placeholder="Ex: ELISETEGRAF" />
-          </div>
-          <div class="form-group">
-            <label for="masterOriginalAmountInput">Valor original</label>
-            <input type="text" id="masterOriginalAmountInput" readonly />
-          </div>
-          <div class="form-group">
-            <label for="masterDiscountAmountInput">Desconto</label>
-            <input type="text" id="masterDiscountAmountInput" readonly />
-          </div>
-          <div class="form-group">
-            <label for="masterFinalAmountInput">Valor final</label>
-            <input type="text" id="masterFinalAmountInput" readonly />
-          </div>
-          <div class="form-group">
-            <label for="masterStatusCommercialSelect">Status comercial</label>
-            <select id="masterStatusCommercialSelect">
-              <option value="paid">Pago</option>
-              <option value="pending">Pendente</option>
-              <option value="courtesy">Cortesia</option>
-              <option value="beta">Beta</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="masterStatusOperationalSelect">Status operacional</label>
-            <select id="masterStatusOperationalSelect">
-              <option value="active">Ativo</option>
-              <option value="blocked">Bloqueado</option>
-              <option value="finished">Finalizado</option>
-              <option value="waiting_delete">Aguardando exclusão</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="masterEventDateIsoInput">Data oficial do evento</label>
-            <input type="text" id="masterEventDateIsoInput" placeholder="Será puxada quando o cliente preencher" readonly />
-          </div>
-          <div class="form-group">
-            <label for="masterPanelPinInput">PIN do painel do cliente</label>
-            <input type="text" id="masterPanelPinInput" placeholder="Ex: 123456" />
-          </div>
-          <div class="form-group">
-            <label for="masterGatePinInput">PIN da portaria</label>
-            <input type="text" id="masterGatePinInput" placeholder="Ex: 654321" />
-          </div>
-          <div class="form-group">
-            <label for="masterEventNameInput">Nome inicial do evento</label>
-            <input type="text" id="masterEventNameInput" placeholder="Ex: Aniversário da Maria" />
-          </div>
-          <div class="form-group">
-            <label for="masterEventTypeInput">Tipo do evento</label>
-            <input type="text" id="masterEventTypeInput" placeholder="Ex: Aniversário" />
-          </div>
-          <div class="form-group">
-            <label for="masterNotesInput">Observações internas</label>
-            <input type="text" id="masterNotesInput" placeholder="Ex: Pagamento confirmado via Pix." />
-          </div>
-
-          <div class="hero-actions">
-            <button type="submit" class="btn btn-primary">Liberar / atualizar evento</button>
-            <button type="button" class="btn btn-secondary" id="generatePinsButton">Gerar novos PINs</button>
-            <button type="button" class="btn btn-secondary" id="clearMasterFormButton">Limpar formulário</button>
-          </div>
+          <div class="form-group"><label for="masterEventIdInput">ID do evento</label><input type="text" id="masterEventIdInput" placeholder="Ex: aniversario-maria-2026" required /></div>
+          <div class="form-group"><label for="masterCustomerNameInput">Nome do cliente</label><input type="text" id="masterCustomerNameInput" /></div>
+          <div class="form-group"><label for="masterCustomerWhatsappInput">WhatsApp do cliente</label><input type="text" id="masterCustomerWhatsappInput" /></div>
+          <div class="form-group"><label for="masterCustomerEmailInput">E-mail do cliente</label><input type="email" id="masterCustomerEmailInput" /></div>
+          <div class="form-group"><label for="masterPlanSelect">Plano contratado</label><select id="masterPlanSelect" required></select></div>
+          <div class="form-group"><label for="masterCouponCodeInput">Cupom aplicado</label><input type="text" id="masterCouponCodeInput" /></div>
+          <div class="form-group"><label for="masterOriginalAmountInput">Valor original</label><input type="text" id="masterOriginalAmountInput" readonly /></div>
+          <div class="form-group"><label for="masterDiscountAmountInput">Desconto</label><input type="text" id="masterDiscountAmountInput" readonly /></div>
+          <div class="form-group"><label for="masterFinalAmountInput">Valor final</label><input type="text" id="masterFinalAmountInput" readonly /></div>
+          <div class="form-group"><label for="masterStatusCommercialSelect">Status comercial</label><select id="masterStatusCommercialSelect"><option value="paid">Pago</option><option value="pending">Pendente</option><option value="courtesy">Cortesia</option><option value="beta">Beta</option></select></div>
+          <div class="form-group"><label for="masterStatusOperationalSelect">Status operacional</label><select id="masterStatusOperationalSelect"><option value="active">Ativo</option><option value="blocked">Bloqueado</option><option value="finished">Finalizado</option></select></div>
+          <div class="form-group"><label for="masterEventDateIsoInput">Data oficial</label><input type="text" id="masterEventDateIsoInput" readonly /></div>
+          <div class="form-group"><label for="masterPanelPinInput">PIN do painel</label><input type="text" id="masterPanelPinInput" /></div>
+          <div class="form-group"><label for="masterGatePinInput">PIN da portaria</label><input type="text" id="masterGatePinInput" /></div>
+          <div class="form-group"><label for="masterEventNameInput">Nome inicial do evento</label><input type="text" id="masterEventNameInput" /></div>
+          <div class="form-group"><label for="masterEventTypeInput">Tipo do evento</label><input type="text" id="masterEventTypeInput" /></div>
+          <div class="form-group"><label for="masterNotesInput">Observações</label><input type="text" id="masterNotesInput" /></div>
+          <div class="hero-actions"><button type="submit" class="btn btn-primary">Liberar / atualizar</button><button type="button" class="btn btn-secondary" id="generatePinsButton">Gerar PINs</button><button type="button" class="btn btn-secondary" id="clearMasterFormButton">Limpar</button></div>
         </form>
       </article>
 
       <article class="panel-card" style="margin-top: 24px;">
-        <div class="panel-heading">
-          <div>
-            <span class="eyebrow">Cupons</span>
-            <h2>Criar ou atualizar cupom</h2>
-          </div>
-          <button type="button" class="btn btn-secondary" id="reloadCouponsButton">Atualizar cupons</button>
-        </div>
-
+        <div class="panel-heading"><div><span class="eyebrow">Cupons</span><h2>Criar ou atualizar cupom</h2></div><button type="button" class="btn btn-secondary" id="reloadCouponsButton">Atualizar</button></div>
         <form class="guest-form" id="couponForm">
-          <div class="form-group">
-            <label for="couponCodeInput">Código do cupom</label>
-            <input type="text" id="couponCodeInput" placeholder="Ex: ELISETEGRAF" required />
-          </div>
-          <div class="form-group">
-            <label for="couponReferrerNameInput">Nome do indicador</label>
-            <input type="text" id="couponReferrerNameInput" placeholder="Ex: Elisete" />
-          </div>
-          <div class="form-group">
-            <label for="couponReferrerWhatsappInput">WhatsApp do indicador</label>
-            <input type="text" id="couponReferrerWhatsappInput" placeholder="Ex: 11999999999" />
-          </div>
-          <div class="form-group">
-            <label for="couponDiscountAmountInput">Desconto fixo</label>
-            <input type="text" id="couponDiscountAmountInput" placeholder="Ex: R$ 10,00" required />
-          </div>
-
+          <div class="form-group"><label for="couponCodeInput">Código</label><input type="text" id="couponCodeInput" required /></div>
+          <div class="form-group"><label for="couponReferrerNameInput">Indicador</label><input type="text" id="couponReferrerNameInput" /></div>
+          <div class="form-group"><label for="couponReferrerWhatsappInput">WhatsApp do indicador</label><input type="text" id="couponReferrerWhatsappInput" /></div>
+          <div class="form-group"><label for="couponDiscountAmountInput">Desconto fixo</label><input type="text" id="couponDiscountAmountInput" required /></div>
           <div class="form-row-coupon">
-            <div class="form-group">
-              <label for="couponValidityTypeSelect">Validade</label>
-              <select id="couponValidityTypeSelect">
-                <option value="none">Sem prazo</option>
-                <option value="days">Por dias</option>
-                <option value="date">Data específica</option>
-              </select>
-            </div>
-
-            <div class="form-group" id="couponValidityDaysGroup" hidden>
-              <label for="couponValidityDaysInput">Dias de validade</label>
-              <input type="number" id="couponValidityDaysInput" placeholder="Ex: 30" min="1" />
-            </div>
-
-            <div class="form-group" id="couponValidityDateGroup" hidden>
-              <label for="couponValidUntilInput">Válido até</label>
-              <input type="date" id="couponValidUntilInput" />
-            </div>
+            <div class="form-group"><label for="couponValidityTypeSelect">Validade</label><select id="couponValidityTypeSelect"><option value="none">Sem prazo</option><option value="days">Por dias</option><option value="date">Data específica</option></select></div>
+            <div class="form-group" id="couponValidityDaysGroup" hidden><label for="couponValidityDaysInput">Dias</label><input type="number" id="couponValidityDaysInput" min="1" /></div>
+            <div class="form-group" id="couponValidityDateGroup" hidden><label for="couponValidUntilInput">Válido até</label><input type="date" id="couponValidUntilInput" /></div>
           </div>
-
           <div class="form-row-coupon">
-            <div class="form-group">
-              <label for="couponUsageLimitTypeSelect">Limite de uso</label>
-              <select id="couponUsageLimitTypeSelect">
-                <option value="unlimited">Ilimitado</option>
-                <option value="limited">Limitado</option>
-              </select>
-            </div>
-
-            <div class="form-group" id="couponMaxUsesGroup" hidden>
-              <label for="couponMaxUsesInput">Máximo de usos</label>
-              <input type="number" id="couponMaxUsesInput" placeholder="Ex: 20" min="1" />
-            </div>
-
-            <div class="form-group" id="couponCurrentUsesGroup" hidden>
-              <label>Usos realizados</label>
-              <input type="text" id="couponCurrentUsesDisplay" readonly />
-            </div>
+            <div class="form-group"><label for="couponUsageLimitTypeSelect">Limite de uso</label><select id="couponUsageLimitTypeSelect"><option value="unlimited">Ilimitado</option><option value="limited">Limitado</option></select></div>
+            <div class="form-group" id="couponMaxUsesGroup" hidden><label for="couponMaxUsesInput">Máximo de usos</label><input type="number" id="couponMaxUsesInput" min="1" /></div>
+            <div class="form-group" id="couponCurrentUsesGroup" hidden><label>Usos</label><input type="text" id="couponCurrentUsesDisplay" readonly /></div>
           </div>
-
-          <div class="form-group">
-            <label for="couponActiveSelect">Status do cupom</label>
-            <select id="couponActiveSelect">
-              <option value="true">Ativo</option>
-              <option value="false">Inativo</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="couponNotesInput">Observações</label>
-            <input type="text" id="couponNotesInput" placeholder="Ex: Beta indicado pela Elisete" />
-          </div>
-
-          <div class="hero-actions">
-            <button type="submit" class="btn btn-primary">Salvar cupom</button>
-            <button type="button" class="btn btn-secondary" id="clearCouponFormButton">Limpar cupom</button>
-          </div>
+          <div class="form-group"><label for="couponActiveSelect">Status</label><select id="couponActiveSelect"><option value="true">Ativo</option><option value="false">Inativo</option></select></div>
+          <div class="form-group"><label for="couponNotesInput">Observações</label><input type="text" id="couponNotesInput" /></div>
+          <div class="hero-actions"><button type="submit" class="btn btn-primary">Salvar cupom</button><button type="button" class="btn btn-secondary" id="clearCouponFormButton">Limpar</button></div>
         </form>
-
         <div class="table-wrapper" style="margin-top: 24px;">
-          <table class="guest-table">
-            <thead>
-              <tr>
-                <th>Cupom</th>
-                <th>Indicador</th>
-                <th>Desconto</th>
-                <th>Usos</th>
-                <th>Validade</th>
-                <th>Status</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody id="couponsTableBody">
-              <tr><td colspan="7">Carregando cupons...</td></tr>
-            </tbody>
-          </table>
+          <table class="guest-table"><thead><tr><th>Cupom</th><th>Indicador</th><th>Desconto</th><th>Usos</th><th>Validade</th><th>Status</th><th>Ações</th></tr></thead><tbody id="couponsTableBody"></tbody></table>
         </div>
       </article>
 
       <article class="panel-card" style="margin-top: 24px;">
-        <div class="panel-heading">
-          <div>
-            <span class="eyebrow">Eventos</span>
-            <h2>Eventos liberados e bloqueados</h2>
-          </div>
-          <button type="button" class="btn btn-secondary" id="reloadMasterListButton">Atualizar lista</button>
-        </div>
-
+        <div class="panel-heading"><div><span class="eyebrow">Eventos</span><h2>Eventos liberados e bloqueados</h2></div><button type="button" class="btn btn-secondary" id="reloadMasterListButton">Atualizar lista</button></div>
         <div class="table-wrapper">
-          <table class="guest-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Cliente</th>
-                <th>Plano</th>
-                <th>Cupom</th>
-                <th>Data / alerta</th>
-                <th>Status</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody id="masterEventsTableBody">
-              <tr><td colspan="7">Carregando eventos...</td></tr>
-            </tbody>
-          </table>
+          <table class="guest-table"><thead><tr><th>ID</th><th>Cliente</th><th>Plano</th><th>Cupom</th><th>Data / alerta</th><th>Status</th><th>Ações</th></tr></thead><tbody id="masterEventsTableBody"></tbody></table>
         </div>
       </article>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-content footer-content-branded">
-      <div class="footer-brand-note">
-        <p>© 2026 Confirmaê.</p>
-        <p>Confirmaê é um sistema desenvolvido por Vidal Design Solutions.</p>
-      </div>
-      <a
-        href="http://www.vidaldesignsolutions.com.br"
-        class="developer-badge"
-        target="_blank"
-        rel="noopener"
-        aria-label="Acessar site da Vidal Design Solutions"
-      >
-        <span>Desenvolvido por</span>
-        <img src="assets/img/vidal-design-logo.png" alt="Vidal Design Solutions" />
-      </a>
-    </div>
-  </footer>
+  <footer class="site-footer"><div class="container footer-content footer-content-branded"><div class="footer-brand-note"><p>© 2026 Confirmaê.</p><p>Confirmaê é um sistema desenvolvido por Vidal Design Solutions.</p></div><a href="http://www.vidaldesignsolutions.com.br" class="developer-badge" target="_blank" rel="noopener"><span>Desenvolvido por</span><img src="assets/img/vidal-design-logo.png" alt="Vidal Design Solutions" /></a></div></footer>
 
   <script src="assets/js/theme.js"></script>
   <script type="module" src="assets/js/master.js"></script>
