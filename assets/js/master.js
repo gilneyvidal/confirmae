@@ -1,5 +1,6 @@
 import {
-  auth, googleProvider, signInWithPopup, signOut, onAuthStateChanged
+  auth, googleProvider, signInWithPopup, signOut, onAuthStateChanged,
+  db, collection, doc, setDoc // Importações que faltavam
 } from "./firebase-config.js";
 
 import {
@@ -72,7 +73,6 @@ const couponMaxUsesInput = document.getElementById("couponMaxUsesInput");
 const couponCurrentUsesGroup = document.getElementById("couponCurrentUsesGroup");
 const couponCurrentUsesDisplay = document.getElementById("couponCurrentUsesDisplay");
 
-// NOVOS ELEMENTOS DE IMPORTAÇÃO
 const importEventIdInput = document.getElementById("importEventIdInput");
 const importV1Button = document.getElementById("importV1Button");
 
@@ -216,6 +216,8 @@ async function handleImportV1() {
   try {
     // 1. Puxa Dados Base do Evento V1
     const resEvent = await fetch(`https://firestore.googleapis.com/v1/projects/${configV1.projectId}/databases/(default)/documents/events/${eventId}`);
+    if (resEvent.status === 403) throw new Error("O Google bloqueou a leitura direta. Use o script anterior do console para migrar este evento (o banco V1 tem regras de bloqueio).");
+    
     const dataEvent = await resEvent.json();
     if (!dataEvent.fields) throw new Error("Evento não encontrado no banco antigo.");
 
@@ -249,10 +251,10 @@ async function handleImportV1() {
     
     let countGuests = 0;
     if (dataGuests.documents) {
-      const guestsRef = collection(db, "events", eventId, "guests");
-      for (const doc of dataGuests.documents) {
-        const guestId = doc.name.split('/').pop();
-        const fields = doc.fields || {};
+      const guestsColl = collection(db, "events", eventId, "guests");
+      for (const docData of dataGuests.documents) {
+        const guestId = docData.name.split('/').pop();
+        const fields = docData.fields || {};
         
         let comps = [];
         if (fields.companions?.integerValue) {
@@ -265,7 +267,7 @@ async function handleImportV1() {
           });
         }
 
-        await setDoc(doc(guestsRef, guestId), {
+        await setDoc(doc(guestsColl, guestId), {
           name: fields.name?.stringValue || "Convidado", phone: fields.phone?.stringValue || "",
           email: fields.email?.stringValue || "", status: fields.status?.stringValue || "waiting",
           companions: comps, eventId: eventId
@@ -428,11 +430,10 @@ async function handleCouponTableClick(event) {
   }
 }
 
-// LISTENERS
 googleSignInButton.addEventListener("click", handleGoogleSignIn);
 masterLogoutButton.addEventListener("click", handleLogout);
 deniedLogoutButton.addEventListener("click", handleLogout);
-importV1Button.addEventListener("click", handleImportV1); // NOVO EVENTO AQUI
+importV1Button.addEventListener("click", handleImportV1);
 masterEventForm.addEventListener("submit", handleMasterEventSubmit);
 couponForm.addEventListener("submit", handleCouponSubmit);
 generatePinsButton.addEventListener("click", generateNewPins);
